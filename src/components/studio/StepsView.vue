@@ -11,7 +11,7 @@
     </div>
 
     <!-- every track at once: desktop -->
-    <div v-if="wide" class="overview" @pointerdown="paintStart" @pointermove="paintMove">
+    <div v-if="wide" class="overview" @pointerdown="paintStart" @pointermove="paintMove" @click="virtualClick">
       <div v-for="tr in TRACKS" :key="tr.id" class="lane" :class="{ on: studio.track === tr.id, quiet: !audible(tr.id) }" :style="{ '--c': tr.color }">
         <button type="button" class="lane-name" :aria-pressed="studio.track === tr.id" @click="studio.track = tr.id">{{ t('studio.short.' + tr.id) }}</button>
         <button type="button" class="ms" :aria-label="`${t('studio.mute')}: ${t('studio.tracks.' + tr.id)}`" :aria-pressed="studio.song.tracks[tr.id].mute" @click="studio.setTrack(tr.id, { mute: !studio.song.tracks[tr.id].mute })"><q-icon :name="studio.song.tracks[tr.id].mute ? 'volume_off' : 'volume_up'" size="20px" /></button>
@@ -38,7 +38,7 @@
           <span class="sr">{{ t('studio.tools.label') }}</span>
           <button v-for="k in ['hit', 'accent', 'ghost', 'roll']" :key="k" type="button" class="tool" :aria-pressed="tool === HIT[k]" @click="tool = HIT[k]"><i :class="'h' + HIT[k]" />{{ t('studio.tools.' + k) }}</button>
         </div>
-        <div v-if="!wide && cur.type === 'drum'" class="pads" @pointerdown="paintStart" @pointermove="paintMove">
+        <div v-if="!wide && cur.type === 'drum'" class="pads" @pointerdown="paintStart" @pointermove="paintMove" @click="virtualClick">
           <button v-for="(v, i) in studio.steps[cur.id]" :key="i" type="button" class="cell pad" :class="['h' + v, { now: step === i, q: i % 8 < 4 }]" :data-track="cur.id" :data-step="i" :aria-label="t('studio.step', { track: t('studio.tracks.' + cur.id), n: i + 1 })" :aria-pressed="v > 0" @keydown.enter.space.prevent="tapDrum(cur.id, i)">{{ i % 4 === 0 ? i / 4 + 1 : '' }}</button>
         </div>
 
@@ -46,7 +46,7 @@
           <div v-if="!wide" class="halves seg">
             <button v-for="h in 2" :key="h" type="button" :aria-pressed="half === h - 1" @click="half = h - 1">{{ t('studio.half', { a: h * 8 - 7, b: h * 8 }) }}</button>
           </div>
-          <div class="roll" :class="{ wide }" @pointerdown="paintStart" @pointermove="paintMove">
+          <div class="roll" :class="{ wide }" @pointerdown="paintStart" @pointermove="paintMove" @click="virtualClick">
             <div v-for="r in rows" :key="r.n" class="roll-row" :class="{ root: r.root }">
               <button type="button" class="key" tabindex="-1" @click="preview(studio.song, cur.id, r.n, false)">{{ r.name }}</button>
               <button v-for="i in cols" :key="i" type="button" class="cell note" :class="{ set: studio.steps[cur.id][i] === r.n, now: step === i, q: i % 8 < 4 }" :data-track="cur.id" :data-step="i" :data-note="r.n" :aria-label="t('studio.noteStep', { note: r.name, n: i + 1 })" :aria-pressed="studio.steps[cur.id][i] === r.n" @keydown.enter.space.prevent="tapNote(i, r.n)" />
@@ -143,6 +143,22 @@ function paintMove(e) {
   if (brush.erase && !brush.drum && studio.steps[s.track][s.step] !== s.note) return
   if (studio.steps[s.track][s.step] !== v) put(s, v)
 }
+/* On a phone the finger that starts a scroll touches a pad first. When the browser
+   takes the gesture over for scrolling, that touch must not change the pattern. */
+function dropStroke() {
+  if (brush) {
+    studio.undo()
+    studio.future.pop()
+  }
+  lift()
+}
+/** A click with no pointer behind it: screen readers and switch controls. */
+function virtualClick(e) {
+  const s = spot(e.target)
+  if (e.detail !== 0 || !s) return
+  if (s.note === null) tapDrum(s.track, s.step)
+  else tapNote(s.step, s.note)
+}
 const lift = () => {
   brush = null
   studio.endStroke()
@@ -154,11 +170,11 @@ const reveal = () => chipEls[studio.track]?.scrollIntoView({ block: 'nearest', i
 watch(() => studio.track, reveal, { flush: 'post' })
 onMounted(() => {
   window.addEventListener('pointerup', lift)
-  window.addEventListener('pointercancel', lift)
+  window.addEventListener('pointercancel', dropStroke)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('pointerup', lift)
-  window.removeEventListener('pointercancel', lift)
+  window.removeEventListener('pointercancel', dropStroke)
 })
 </script>
 
@@ -193,8 +209,7 @@ onBeforeUnmount(() => {
 .mini i { position: absolute; left: 3px; right: 3px; height: 5px; background: var(--c); }
 
 /* phone track picker */
-.chips { display: flex; gap: 6px; overflow-x: auto; margin: 14px -16px 0; padding: 0 16px 6px; scrollbar-width: none; }
-.chips::-webkit-scrollbar { display: none; }
+.chips { display: flex; gap: 6px; overflow-x: auto; margin: 14px -16px 0; padding: 0 16px 8px; overscroll-behavior-x: contain; }
 .trk { flex: none; min-height: 54px; padding: 6px 12px 8px; border: 0; border-bottom: 5px solid var(--c); background: #281a52; color: #fff; font-weight: 700; cursor: pointer; text-align: left; }
 .trk[aria-selected='true'] { background: var(--c); color: #1a1038; }
 .dotline { display: flex; gap: 1px; margin-top: 4px; i { width: 3px; height: 6px; background: currentColor; opacity: 0.22; } .on { opacity: 1; } }

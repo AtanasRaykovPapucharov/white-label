@@ -25,16 +25,14 @@ export default {
   },
 
   story: {
-    side: 'Side {s}', chapter: 'Chapter {id}', next: 'Go on', choose: 'What do you do?',
+    next: 'Go on', choose: 'What do you do?',
     you: { danny: 'You are Danny', sunna: 'You are Sunna' },
-    skip: 'Skip', notNow: 'Closed', needs: 'Missing: {reason}',
-    bandPlaceholder: 'Type a name', bandSuggest: 'Or take one of these', bandNeeded: 'The band needs a name before the train’s gone over.',
+    bandPlaceholder: 'Type a name', bandSuggest: 'Or take one of these', 
     playing: 'Playing ‘{title}’', yours: 'your track', house: 'the band’s track',
-    pickTrack: 'Change the track', makeTrack: 'Make a track in the studio', soundOff: 'Sound is off', soundOn: 'Turn the sound on',
-    pickTitle: 'What does the band play?',
-    ending: 'Ending', found: 'Endings found: {n} of {all}', newReading: 'New reading',
+    pickTrack: 'Change the track', makeTrack: 'Make a track in the studio', soundOn: 'Turn the sound on',
+    found: 'Endings found: {n} of {all}', newReading: 'New reading',
     newReadingHint: 'On a second reading the first scene has a choice that wasn’t there before.',
-    backTo: 'Go back to chapter', toCrate: 'See the crate', restartTitle: 'Start a new reading?', restartText: 'This one will end. The endings you’ve found and your tracks stay.',
+    backTo: 'Go back to chapter', toCrate: 'See the crate', 
     loading: 'Finding the groove…',
   },
   stats: {
@@ -79,6 +77,7 @@ export default {
     exportJson: 'Download the project (.json)', importJson: 'Open a project (.json)', shareCode: 'Copy a share code', pasteCode: 'Paste a code',
     codeCopied: 'Code copied', badCode: 'That isn’t a studio code', codeLabel: 'Track code', open: 'Open',
     empty: 'The track is still empty. Place at least one hit before you save it.',
+    full: 'This browser is out of space, so the track won’t be here next time. Download it as .json.',
     band: 'Played in the story', setBand: 'Have the band play this', emptyLibrary: 'Nothing here yet. Save a track and it will appear.',
     presets: { house: 'House', acid: 'Acid techno', jungle: 'Jungle', triphop: 'Trip-hop', ambient: 'Ambient', garage: 'Garage' },
     lessonsText: 'Each task comes from someone in the band. When the track on the desk meets it, the Sound fader in the story goes up by one.',
@@ -94,8 +93,8 @@ export default {
   },
 
   crate: {
-    title: 'Crate', endings: 'Endings', endingLocked: 'Not found yet', tracks: 'My tracks', chapters: 'Chapters',
-    readings: 'Readings finished: {n}', openInStudio: 'Open in the studio', rename: 'Rename', deleteTitle: 'Delete ‘{title}’?', deleteText: 'The track will be gone from this device.',
+    title: 'Crate', endings: 'Endings', endingLocked: 'Not found yet', tracks: 'My tracks',
+    readings: 'Readings finished: {n}', openInStudio: 'Open in the studio', deleteTitle: 'Delete ‘{title}’?', deleteText: 'The track will be gone from this device.',
     names: { white: 'White label', four: 'Four equals', north: 'Four minutes of sun', solo: 'One name', tape: 'I’m listening', silence: 'Run-out groove' },
     makeFirst: 'Make your first track',
   },

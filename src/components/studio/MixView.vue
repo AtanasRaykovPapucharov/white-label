@@ -39,6 +39,7 @@ const studio = useStudio()
 .globals { display: grid; gap: 18px; align-content: start; }
 .lb { display: block; font-weight: 600; margin-bottom: 8px; }
 .opts { display: flex; flex-wrap: wrap; gap: 6px; button { min-height: 44px; min-width: 46px; padding: 0 12px; border: 2px solid #7a68b4; border-radius: 4px; background: none; color: #fff; font-weight: 650; cursor: pointer; } [aria-pressed='true'] { background: #ff9b21; border-color: #ff9b21; color: #1a1038; } }
-.keys { display: grid; grid-template-columns: repeat(6, 1fr); button { padding: 0; } }
+.keys { display: grid; grid-template-columns: repeat(6, 1fr); button { padding: 0; min-width: 0; } }
+@media (max-width: 359px) { .chan { grid-template-columns: 76px 1fr 40px 40px; gap: 2px; } }
 @media (min-width: 900px) { .mix { grid-template-columns: 1.3fr 1fr; gap: 56px; } }
 </style>

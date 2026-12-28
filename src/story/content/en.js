@@ -4,10 +4,10 @@ export default {
   chapters: {
     A1: { title: 'The Wick', when: 'October 1993' },
     B1: { title: 'Flour', when: 'November 1993' },
-    A2: { title: 'Three hundred copies', when: 'Winter 1994' },
+    A2: { title: 'Three hundred copies', when: 'February 1994' },
     B2: { title: 'Four', when: 'Spring 1994' },
-    A3: { title: 'All over town', when: 'Summer 1994' },
-    B3: { title: 'Small print', when: 'Winter 1994' },
+    A3: { title: 'All over town', when: 'Summer and autumn 1994' },
+    B3: { title: 'Small print', when: 'November and December 1994' },
     A4: { title: 'The night before', when: '27 February 1995' },
     B4: { title: 'Ninth floor', when: '28 February 1995' },
   },
@@ -124,7 +124,7 @@ export default {
         'Danny, your room in Leyton is over a launderette and the spin dryers drone in A flat. You’ve learned to write in that key, otherwise the whole building sounds out of tune.',
         'You own one [[sampler|sampler]] with fourteen seconds of memory, a drum machine with a missing knob, and blankets on the walls. Sunna sits on the floor in her socks, singing into a mic stuffed inside one of her boots, because that way it ‘sounds like being in a boat’.',
         'At three in the morning you have eight bars you’re not sick of. That has never happened. Everything else has made you sick by four.',
-        'You need to decide. What do you build the track around?',
+        'Her voice and the [[amen|break]] are pulling in different directions. What do you build the track around?',
       ],
       choices: {
         voice: 'Her voice. Everything else keeps quiet',
@@ -136,7 +136,7 @@ export default {
     cutting: {
       title: 'The man with the loupe',
       text: [
-        'The cutting room is in a Soho basement and smells of hot lacquer. The engineer’s name is Len, he’s sixty, and he has cut [[dubplate|dubplates]] for everyone who ever crossed London with a box of records and an idea.',
+        'The cutting room is in a Soho basement and smells of hot lacquer. The engineer’s name is Len, he’s sixty, he only works nights, and he has cut [[dubplate|dubplates]] for everyone who ever crossed London with a box of records and an idea.',
         'Len listens to the track once, all the way through, with his eyes shut. Then he puts on the loupe.',
         { if: { flag: 'secret_tape' }, t: 'It’s the recording from the Wick. The forty seconds. You spent three weeks trying to swap them for something else and couldn’t, because nothing else breathes like that. You told Sunna you were ‘still thinking about it’.' },
         { if: { flag: 'honest' }, t: 'It’s the track with her voice on it. She knows it by heart, down to the last breath.' },
@@ -365,7 +365,7 @@ export default {
         'Your father is sitting by the window. He’s lost a whole person’s worth of weight. He doesn’t ask when you’re leaving. He nods at the cassette player on the sill.',
         { if: { flag: 'together' }, t: 'Danny is standing on the threshold in someone else’s boots. Your father looks him over the way he looks over the weather, and pours him coffee before he pours his own. Danny will never be paid a higher compliment.' },
         { if: { flag: 'left' }, t: 'The note you left Danny was five words long. On the way here you thought of about two hundred more.' },
-        '‘Jón taped it off the radio,’ your father says. ‘I play it every morning. You sing as if nobody’s listening.’',
+        '‘Jón gave me the tape you sent him,’ your father says. ‘I play it every morning. You sing as if nobody’s listening.’',
         'He’s quiet for a long time. The kettle speaks up for him.',
         '‘I’m listening,’ he says.',
       ],

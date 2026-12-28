@@ -98,8 +98,7 @@ function rename() {
   studio.set({ title: title.value.trim() })
 }
 function save() {
-  if (studio.save(name())) say(t('studio.saved'))
-  else say(t('studio.empty'))
+  say(t({ ok: 'studio.saved', empty: 'studio.empty', full: 'studio.full' }[studio.save(name())]))
 }
 function tempo(d) {
   studio.set({ bpm: Math.max(60, Math.min(190, studio.song.bpm + d)) }, 'bpm')
@@ -211,9 +210,10 @@ onBeforeUnmount(() => {
 .sweep { display: flex; align-items: center; gap: 22px; flex: 1.4; font-weight: 700; .q-slider { min-width: 160px; } }
 canvas { width: 180px; height: 44px; background: #1a1038; }
 @media (max-width: 899px) { .transport { bottom: var(--nav-h); } .studio { padding-bottom: 80px; } .wrap { width: calc(100% - 32px); } }
+@media (max-width: 359px) { .transport { gap: 6px; padding-inline: 8px; } .play { width: 52px; height: 52px; } .modes button { padding: 2px 1px; font-size: 0.875rem; } .bpm .icon-btn { width: 28px; font-size: 20px; } .bpm input { width: 42px; font-size: 1.2rem; } }
 @media (min-width: 900px) {
   .transport { padding: 12px 32px; gap: 28px; }
-  .modes { flex: none; button { padding: 4px 16px; font-size: 1rem; white-space: nowrap; } }
+  .modes { flex: none; button { flex: 1 0 auto; padding: 4px 16px; font-size: 1rem; white-space: nowrap; } }
   .views { justify-content: start; gap: 34px; }
 }
 </style>

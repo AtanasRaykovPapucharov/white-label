@@ -8,8 +8,6 @@
   --glacier: #9cc4ff;
   --mint: #4fd2c2;
 
-  --side: var(--sodium);
-  --side-deep: #e07c00;
   --paper: #fff;
   --paper-2: #f1edfa;
   --text: #1a1038;
@@ -28,13 +26,12 @@
 [data-size='2'] { --prose-size: 1.3rem; }
 [data-size='3'] { --prose-size: 1.5rem; }
 
-/* set on .app, not :root, so that they follow --side there */
-.app { --ground: var(--side); --on-ground: var(--ink); }
+.app, :root { --ground: var(--side); --on-ground: var(--ink); }
 .body--dark .app { --ground: #1a1038; --on-ground: #fff; }
-.app[data-side='a'] { --side: var(--sodium); --side-deep: #e07c00; }
-.app[data-side='b'] { --side: var(--glacier); --side-deep: #6d9fe6; }
-.app[data-side='crate'] { --side: var(--mint); --side-deep: #2ea99a; }
-.app[data-side='studio'] { --side: #cfc6ea; --side-deep: #a99ad3; }
+[data-side='a'] { --side: var(--sodium); --side-deep: #e07c00; }
+[data-side='b'] { --side: var(--glacier); --side-deep: #6d9fe6; }
+[data-side='crate'] { --side: var(--mint); --side-deep: #2ea99a; }
+[data-side='studio'] { --side: #cfc6ea; --side-deep: #a99ad3; }
 
 /* Lamp off: the same print on night paper */
 .body--dark {
@@ -95,8 +92,8 @@ button { font: inherit; color: inherit; }
 /* ---------- paper ---------- */
 .paper { background: var(--paper); color: var(--text); border-radius: 4px; }
 .sheet { position: relative; background: var(--paper) !important; color: var(--text) !important; border-radius: 6px !important; padding: 24px; width: min(520px, 100vw - 32px); max-width: none !important; box-shadow: none !important; }
-.sheet h2 { font-size: 1.6rem; padding-right: 44px; }
-.sheet > .icon-btn { position: absolute; top: 14px; right: 14px; z-index: 1; }
+.sheet-head { position: sticky; top: -24px; z-index: 2; display: flex; align-items: center; justify-content: space-between; margin: -24px -24px 6px; padding: 16px 14px 10px 24px; background: var(--paper); }
+.sheet-head h2 { font-size: 1.6rem; }
 .q-dialog__backdrop { background: rgb(26 16 56 / 0.72); }
 .q-notification { font-family: var(--ui); font-weight: 600; box-shadow: none; }
 .q-menu { background: var(--paper); color: var(--text); border: 2px solid var(--line); box-shadow: none; border-radius: 4px; }
@@ -111,3 +108,26 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- scrollbars: a mixer fader in its slot ----------
+   The cap takes the colour of the side that is up. Standard properties are only
+   for Firefox: in Chromium they would switch the drawn version off. */
+:root { --sb: 16px; --sb-slot: #1a1038; --sb-groove: #45327f; --sb-cap: var(--side); --sb-line: #1a1038; }
+.q-menu, .q-dialog, .field, textarea { --sb: 12px; --sb-slot: var(--paper); --sb-groove: var(--hair); --sb-cap: var(--action); --sb-line: var(--paper); }
+.chips { --sb: 10px; --sb-slot: transparent; --sb-cap: #ff9b21; }
+
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-color: var(--sb-cap) var(--sb-slot); }
+  .q-menu, .q-dialog *, .field, textarea, .chips { scrollbar-width: thin; }
+}
+::-webkit-scrollbar { width: var(--sb); height: var(--sb); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-corner { background: var(--sb-slot); }
+::-webkit-scrollbar-track:vertical { background: linear-gradient(90deg, transparent calc(50% - 1px), var(--sb-groove) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) var(--sb-slot); }
+::-webkit-scrollbar-track:horizontal { background: linear-gradient(transparent calc(50% - 1px), var(--sb-groove) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) var(--sb-slot); }
+::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 4px; background-clip: padding-box; background-color: var(--sb-cap); }
+::-webkit-scrollbar-thumb:vertical { min-height: 48px; background-image: linear-gradient(transparent calc(50% - 1.5px), var(--sb-line) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)); }
+::-webkit-scrollbar-thumb:horizontal { min-width: 48px; background-image: linear-gradient(90deg, transparent calc(50% - 1.5px), var(--sb-line) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)); }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--pink); }
+@media (pointer: coarse) { :root { --sb: 6px; } .q-menu, .q-dialog, .chips { --sb: 8px; } ::-webkit-scrollbar-thumb { border-width: 1px; } }
+@media (forced-colors: active) { ::-webkit-scrollbar-thumb { background: ButtonText; } }

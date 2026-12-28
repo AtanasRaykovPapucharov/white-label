@@ -8,14 +8,23 @@ import { useGame } from './game'
 const HISTORY = 60
 let draftTimer = 0
 
+/** A track from this browser: checked like an imported one, but it keeps its id. */
+function restore(raw) {
+  const song = cleanSong(raw)
+  if (song && raw.id) song.id = String(raw.id)
+  return song
+}
+const savedTracks = () => {
+  const list = read('library', [])
+  return Array.isArray(list) ? list.map(restore).filter(Boolean) : []
+}
+
 export const useStudio = defineStore('studio', {
   state: () => {
-    const draft = read('draft')
-    const song = cleanSong(draft)
-    if (song && draft.id) song.id = draft.id
+    const song = restore(read('draft'))
     return {
       song: song ?? PRESETS.house(),
-      library: read('library', []),
+      library: savedTracks(),
       bandId: read('band-track'),
       done: read('lessons', {}),
       lesson: null, // the id of the task on the desk
@@ -137,15 +146,15 @@ export const useStudio = defineStore('studio', {
       this.open(newSong())
     },
     save(title) {
-      if (isEmptySong(this.song)) return false
+      if (isEmptySong(this.song)) return 'empty'
       this.song.title = title
-      const copy = { ...copySong(this.song), savedAt: Date.now() }
+      const copy = copySong(this.song)
       const at = this.library.findIndex((x) => x.id === copy.id)
       if (at >= 0) this.library.splice(at, 1, copy)
       else this.library.unshift(copy)
       if (!this.bandId) this.setBand(copy.id)
       this.keep()
-      return write('library', this.library)
+      return write('library', this.library) ? 'ok' : 'full'
     },
     remove(id) {
       this.library = this.library.filter((x) => x.id !== id)

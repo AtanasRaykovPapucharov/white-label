@@ -419,7 +419,7 @@ export function playStep(rig, song, pattern, step, time) {
 
 /** A single sung note, outside any song (the echo game, the record on the cover). */
 export function singNote(ctx, out, midi, t, len, vowel = 'ah') {
-  voice(ctx, out, t, [midi], len, vowel, 0.5, 0.04, 0.2)
+  voice(ctx, out, t, [midi], len, vowel, 0.95, 0.04, 0.2)
 }
 export const drumHit = (ctx, out, id, t, g, kit = 'club') => drum[id](ctx, out, t, g, kit)
 export { TRACK }

@@ -149,6 +149,7 @@ button.line:hover .no { background: var(--uv); color: #fff; }
 .cast li > div { background: #fff; padding: 16px 18px 20px; flex: 1; }
 .cast h3 { font-size: 1.5rem; margin-bottom: 4px; }
 .cast p { line-height: 1.45; }
+@media (max-width: 359px) { .cast li { grid-template-columns: 96px 1fr !important; } .cast li > div { padding-inline: 12px !important; } }
 @media (max-width: 640px) {
   .cast li { display: grid; grid-template-columns: 130px 1fr; align-items: end; }
   .cast .art { width: 100%; margin: 14px 0 0; }

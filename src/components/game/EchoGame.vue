@@ -1,6 +1,6 @@
 <template>
   <div class="game">
-    <h3>{{ t('game.echoTitle') }}</h3>
+    <h2>{{ t('game.echoTitle') }}</h2>
     <p v-if="phase === 'ready'">{{ t('game.echoHelp') }}</p>
     <template v-else>
       <div class="status">

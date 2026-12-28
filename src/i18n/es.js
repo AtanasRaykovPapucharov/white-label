@@ -25,16 +25,14 @@ export default {
   },
 
   story: {
-    side: 'Cara {s}', chapter: 'Capítulo {id}', next: 'Seguir', choose: '¿Qué haces?',
+    next: 'Seguir', choose: '¿Qué haces?',
     you: { danny: 'Eres Danny', sunna: 'Eres Sunna' },
-    skip: 'Saltar', notNow: 'Cerrado', needs: 'Falta: {reason}',
-    bandPlaceholder: 'Escribe un nombre', bandSuggest: 'O elige uno de estos', bandNeeded: 'El grupo necesita un nombre antes de que pase el tren.',
+    bandPlaceholder: 'Escribe un nombre', bandSuggest: 'O elige uno de estos', 
     playing: 'Suena «{title}»', yours: 'tu tema', house: 'el tema del grupo',
-    pickTrack: 'Cambiar el tema', makeTrack: 'Haz un tema en el estudio', soundOff: 'El sonido está apagado', soundOn: 'Encender el sonido',
-    pickTitle: '¿Qué toca el grupo?',
-    ending: 'Final', found: 'Finales encontrados: {n} de {all}', newReading: 'Nueva lectura',
+    pickTrack: 'Cambiar el tema', makeTrack: 'Haz un tema en el estudio', soundOn: 'Encender el sonido',
+    found: 'Finales encontrados: {n} de {all}', newReading: 'Nueva lectura',
     newReadingHint: 'En la segunda lectura la primera escena tiene una opción que antes no estaba.',
-    backTo: 'Volver al capítulo', toCrate: 'Ver el cajón', restartTitle: '¿Empezar otra lectura?', restartText: 'Esta terminará. Los finales encontrados y tus temas se conservan.',
+    backTo: 'Volver al capítulo', toCrate: 'Ver el cajón', 
     loading: 'La aguja busca el surco…',
   },
   stats: {
@@ -79,6 +77,7 @@ export default {
     exportJson: 'Descargar el proyecto (.json)', importJson: 'Abrir un proyecto (.json)', shareCode: 'Copiar código para compartir', pasteCode: 'Pegar un código',
     codeCopied: 'Código copiado', badCode: 'Eso no es un código del estudio', codeLabel: 'Código del tema', open: 'Abrir',
     empty: 'El tema aún está vacío. Coloca al menos un golpe antes de guardarlo.',
+    full: 'El navegador no tiene espacio y el tema no quedará guardado. Descárgalo como .json.',
     band: 'Suena en la historia', setBand: 'Que lo toque el grupo', emptyLibrary: 'Aquí aún no hay nada. Guarda un tema y aparecerá.',
     presets: { house: 'House', acid: 'Acid techno', jungle: 'Jungle', triphop: 'Trip-hop', ambient: 'Ambient', garage: 'Garage' },
     lessonsText: 'Cada tarea es de alguien del grupo. Cuando el tema de la mesa la cumple, el fader «Sonido» de la historia sube uno.',
@@ -94,8 +93,8 @@ export default {
   },
 
   crate: {
-    title: 'Cajón', endings: 'Finales', endingLocked: 'Sin encontrar', tracks: 'Mis temas', chapters: 'Capítulos',
-    readings: 'Lecturas terminadas: {n}', openInStudio: 'Abrir en el estudio', rename: 'Cambiar nombre', deleteTitle: '¿Borrar «{title}»?', deleteText: 'El tema desaparecerá de este dispositivo.',
+    title: 'Cajón', endings: 'Finales', endingLocked: 'Sin encontrar', tracks: 'Mis temas',
+    readings: 'Lecturas terminadas: {n}', openInStudio: 'Abrir en el estudio', deleteTitle: '¿Borrar «{title}»?', deleteText: 'El tema desaparecerá de este dispositivo.',
     names: { white: 'Etiqueta blanca', four: 'Cuatro iguales', north: 'Cuatro minutos de sol', solo: 'Un solo nombre', tape: 'Yo escucho', silence: 'El último surco' },
     makeFirst: 'Haz tu primer tema',
   },

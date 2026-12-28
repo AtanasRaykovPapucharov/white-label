@@ -36,7 +36,7 @@
         <small>{{ t('game.chanceHint') }}</small>
       </section>
 
-      <section v-else-if="game.save.result" class="result">
+      <section v-else-if="game.save.result" ref="outcome" class="result" tabindex="-1">
         <h2><q-icon :name="game.save.result === 'win' ? 'check_circle' : 'waves'" size="28px" />{{ t(game.save.result === 'win' ? 'game.won' : 'game.lost') }}</h2>
         <RichText :text="game.text[game.save.result]" :terms="game.content.terms" :band="game.save.band" class="prose" />
         <button class="btn wide" type="button" @click="game.goOn()">{{ t('story.next') }}</button>
@@ -84,6 +84,7 @@ const game = useGame()
 const studio = useStudio()
 const settings = useSettings()
 const heading = ref(null)
+const outcome = ref(null)
 const bandName = ref('')
 const busy = ref(false)
 const house = PRESETS.house()
@@ -97,7 +98,8 @@ const gigSong = computed(() => studio.bandTrack ?? house)
 const lowerFirst = (s) => (locale.value === 'en' ? s : s.charAt(0).toLowerCase() + s.slice(1))
 
 /* ---------- moving through the book ---------- */
-watch(() => [game.save?.scene, game.save?.steps], () => {
+// (steps change only when the page turns – not after a mini game or naming the band)
+watch(() => game.save?.steps, () => {
   busy.value = false
   window.scrollTo({ top: 0 })
   nextTick(() => heading.value?.focus({ preventScroll: true }))
@@ -108,6 +110,10 @@ function setBand(name) {
 function done(won) {
   busy.value = false
   game.finishTest(won)
+  nextTick(() => {
+    outcome.value?.focus({ preventScroll: true })
+    outcome.value?.scrollIntoView({ block: 'center' })
+  })
 }
 const chance = () => done(Math.random() < 0.3 + game.save.stats.sound * 0.06)
 
@@ -161,12 +167,12 @@ button.choice:active { transform: translateY(2px); }
 .line { display: flex; gap: 8px; }
 .names { display: flex; flex-wrap: wrap; gap: 8px; .btn { color: var(--text); } }
 .play { margin-top: 28px; background: #1a1038; color: #fff; padding: 20px 18px; border-radius: 4px; }
-.play :deep(h3) { font: 800 1.35rem/1.2 var(--ui); margin-bottom: 8px; }
+.play :deep(h2) { font: 800 1.35rem/1.2 var(--ui); margin-bottom: 8px; }
 .play :deep(p) { line-height: 1.5; margin-bottom: 16px; }
 .play :deep(.btn:not(.btn--line)) { width: 100%; background: #ff4f8b; border-color: #ff4f8b; color: #1a1038; }
 .play .link { margin-top: 12px; padding-bottom: 2px; color: #fff; }
 .play small { display: block; font-size: 1rem; color: #c9bff0; }
-.result { margin-top: 28px; padding-top: 22px; border-top: 3px solid var(--line); h2 { font: 800 1.35rem var(--ui); display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .btn { margin-top: 24px; } }
+.result { outline: none !important; margin-top: 28px; padding-top: 22px; border-top: 3px solid var(--line); h2 { font: 800 1.35rem var(--ui); display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .btn { margin-top: 24px; } }
 .to-studio { display: flex; align-items: center; gap: 12px; margin-top: 26px; padding: 14px 16px; background: #ff4f8b; color: #1a1038; font-weight: 750; font-size: 1.125rem; border-radius: 4px; }
 
 @media (min-width: 900px) {

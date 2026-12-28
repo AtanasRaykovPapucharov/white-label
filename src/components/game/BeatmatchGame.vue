@@ -1,6 +1,6 @@
 <template>
   <div class="game" :class="{ locked: together }">
-    <h3>{{ t('game.beatTitle') }}</h3>
+    <h2>{{ t('game.beatTitle') }}</h2>
     <p v-if="phase === 'ready'">{{ t('game.beatHelp') }}</p>
     <template v-else>
       <div class="lanes" aria-hidden="true">

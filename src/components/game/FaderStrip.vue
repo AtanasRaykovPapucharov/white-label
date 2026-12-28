@@ -1,14 +1,16 @@
 <template>
-  <button type="button" class="strip" :aria-label="aria" @click="open = true">
+  <button type="button" class="strip" @click="open = true">
     <span v-for="k in STATS" :key="k" class="ch" :class="k">
-      <span class="nm">{{ t('stats.' + k) }}<b v-if="delta?.[k]" :key="step" class="d">{{ delta[k] > 0 ? '+' : '−' }}{{ Math.abs(delta[k]) }}</b></span>
+      <span class="nm"><span>{{ t('stats.' + k) }} <span class="sr">{{ stats[k] }}</span></span><b v-if="delta?.[k]" :key="step" class="d">{{ delta[k] > 0 ? '+' : '−' }}{{ Math.abs(delta[k]) }}</b></span>
       <span class="leds"><i v-for="n in STAT_MAX" :key="n" :class="{ on: n <= stats[k] }" /></span>
     </span>
   </button>
   <q-dialog v-model="open">
     <div class="sheet">
-      <button class="icon-btn" type="button" :aria-label="t('common.close')" @click="open = false"><q-icon name="close" /></button>
-      <h2 class="display">{{ t('stats.title') }}</h2>
+      <header class="sheet-head">
+        <h2 class="display">{{ t('stats.title') }}</h2>
+        <button class="icon-btn" type="button" :aria-label="t('common.close')" @click="open = false"><q-icon name="close" /></button>
+      </header>
       <p class="intro">{{ t('stats.intro') }}</p>
       <div class="desk">
         <div v-for="k in STATS" :key="k" class="lane">
@@ -24,13 +26,12 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { STATS, STAT_MAX } from '@/story/book'
-const props = defineProps({ stats: { type: Object, required: true }, delta: { type: Object, default: null }, step: { type: Number, default: 0 } })
+defineProps({ stats: { type: Object, required: true }, delta: { type: Object, default: null }, step: { type: Number, default: 0 } })
 const { t } = useI18n()
 const open = ref(false)
-const aria = computed(() => `${t('stats.title')}: ` + STATS.map((k) => `${t('stats.' + k)} ${props.stats[k]}`).join(', '))
 </script>
 
 <style lang="scss" scoped>

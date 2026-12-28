@@ -1,7 +1,7 @@
 <template>
   <div class="deck" :class="{ b: side === 'b' }">
     <div
-      ref="disc" class="disc" role="button" tabindex="0" :aria-label="playing ? t('common.stop') : t('common.play')" :aria-pressed="playing"
+      ref="disc" class="disc" role="button" tabindex="0" :aria-label="`${t(`home.${side}.side`)}: ${playing ? t('common.stop') : t('common.play')}`" :aria-pressed="playing"
       @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @keydown.enter.space.prevent="toggle"
     >
       <div class="flip">

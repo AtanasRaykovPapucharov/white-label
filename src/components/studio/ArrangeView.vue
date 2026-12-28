@@ -2,8 +2,8 @@
   <div>
     <p class="say">{{ t('studio.arrangeText') }}</p>
     <div class="bars">
-      <button v-for="(p, i) in studio.song.chain" :key="i" type="button" class="bar" :class="['p' + p, { now: bar === i }]" :aria-label="`${i + 1}: ${t('studio.pattern', { n: PATTERNS[p] })}`" @click="cycle(i)">
-        <small>{{ i + 1 }}</small><span class="display">{{ PATTERNS[p] }}</span>
+      <button v-for="(p, i) in studio.song.chain" :key="i" type="button" class="bar" :class="['p' + p, { now: bar === i }]" :aria-label="`${i + 1} ${PATTERNS[p]}: ${t('studio.pattern', { n: PATTERNS[p] })}`" @click="cycle(i)">
+        <small>{{ i + 1 }}</small> <span class="display">{{ PATTERNS[p] }}</span>
       </button>
       <button v-if="studio.song.chain.length < MAX_BARS" type="button" class="bar add" :aria-label="t('studio.addBar')" @click="add"><q-icon name="add" size="30px" /></button>
     </div>

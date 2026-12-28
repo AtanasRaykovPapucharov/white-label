@@ -1,11 +1,15 @@
 /* npm run check-story
    1. every scene has matching text in all three languages
-   2. thousands of random readings: no dead ends, every scene and ending reached */
+   2. the interface has the same strings in all three languages
+   3. thousands of random readings: no dead ends, every scene and ending reached */
 import { SCENES, ENDINGS, CHAPTERS } from '../src/story/book.js'
 import * as E from '../src/story/engine.js'
 import bg from '../src/story/content/bg.js'
 import en from '../src/story/content/en.js'
 import es from '../src/story/content/es.js'
+import uiBg from '../src/i18n/bg.js'
+import uiEn from '../src/i18n/en.js'
+import uiEs from '../src/i18n/es.js'
 
 const books = { bg, en, es }
 const errors = []
@@ -29,6 +33,13 @@ for (const [lang, book] of Object.entries(books)) {
     for (const [, k] of raw.matchAll(/\[\[(\w+)\|/g)) if (!book.terms[k]) errors.push(`${lang}: term ${k}`)
   }
 }
+
+for (const [lang, book] of Object.entries(books))
+  for (const k of Object.keys(book.terms)) if (!JSON.stringify(book.scenes).includes(`[[${k}|`)) errors.push(`${lang}: term ${k} is never used`)
+
+const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (Array.isArray(v) ? `${p}${k}[${v.length}]` : typeof v === 'object' ? keys(v, `${p}${k}.`) : p + k))
+const ui = { bg: keys(uiBg), en: keys(uiEn), es: keys(uiEs) }
+for (const a of Object.keys(ui)) for (const b of Object.keys(ui)) for (const k of ui[a]) if (!ui[b].includes(k)) errors.push(`interface: ${k} is in ${a} but not in ${b}`)
 
 const RUNS = 30000
 const seen = new Map()

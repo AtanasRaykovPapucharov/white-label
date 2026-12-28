@@ -11,7 +11,7 @@
         </router-link>
       </nav>
       <div class="lang" role="group" :aria-label="t('settings.language')">
-        <button v-for="l in LOCALES" :key="l.id" type="button" :lang="l.id" :aria-label="l.name" :aria-pressed="settings.locale === l.id" @click="settings.set({ locale: l.id })">{{ l.short }}</button>
+        <button v-for="l in LOCALES" :key="l.id" type="button" :lang="l.id" :aria-label="`${l.short}, ${l.name}`" :aria-pressed="settings.locale === l.id" @click="settings.set({ locale: l.id })">{{ l.short }}</button>
       </div>
       <button class="icon-btn" type="button" :aria-label="t('settings.title')" @click="open = true"><q-icon name="tune" /></button>
     </header>
@@ -21,7 +21,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { LOCALES } from '@/boot/i18n'
@@ -46,6 +46,11 @@ const side = computed(() => {
   if (route.name === 'story') return game.pov === 'danny' ? 'a' : 'b'
   if (route.name === 'studio' || route.name === 'crate') return route.name
   return homeSide.value
+})
+// the page scrollbar and the phone's status bar take the same colour
+watchEffect(() => {
+  document.documentElement.dataset.side = side.value
+  document.querySelector('meta[name=theme-color]').content = settings.dark ? '#1a1038' : { a: '#ff9b21', b: '#9cc4ff', crate: '#4fd2c2', studio: '#cfc6ea' }[side.value]
 })
 </script>
 

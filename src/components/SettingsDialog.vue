@@ -1,8 +1,10 @@
 <template>
   <q-dialog v-model="open">
     <div class="sheet" role="dialog" aria-labelledby="set-title">
-      <button class="icon-btn" type="button" :aria-label="t('common.close')" @click="open = false"><q-icon name="close" /></button>
-      <h2 id="set-title" class="display">{{ t('settings.title') }}</h2>
+      <header class="sheet-head">
+        <h2 id="set-title" class="display">{{ t('settings.title') }}</h2>
+        <button class="icon-btn" type="button" :aria-label="t('common.close')" @click="open = false"><q-icon name="close" /></button>
+      </header>
 
       <div class="row-item">
         <span>{{ t('settings.language') }}</span>
@@ -62,7 +64,6 @@ function reset() {
 
 <style lang="scss" scoped>
 .row-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 14px 0; border-bottom: 1px solid var(--hair); font-weight: 600; }
-.sheet h2 { margin-bottom: 10px; }
 h3 { font: 800 1.125rem/1.3 var(--ui); margin: 22px 0 4px; }
 p { line-height: 1.5; }
 .sizes button { line-height: 1; min-width: 46px; }

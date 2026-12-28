@@ -4,10 +4,10 @@ export default {
   chapters: {
     A1: { title: 'El Wick', when: 'Octubre de 1993' },
     B1: { title: 'Harina', when: 'Noviembre de 1993' },
-    A2: { title: 'Trescientas copias', when: 'Invierno de 1994' },
+    A2: { title: 'Trescientas copias', when: 'Febrero de 1994' },
     B2: { title: 'Cuatro', when: 'Primavera de 1994' },
-    A3: { title: 'Toda la ciudad', when: 'Verano de 1994' },
-    B3: { title: 'La letra pequeña', when: 'Invierno de 1994' },
+    A3: { title: 'Toda la ciudad', when: 'Verano y otoño de 1994' },
+    B3: { title: 'La letra pequeña', when: 'Noviembre y diciembre de 1994' },
     A4: { title: 'La noche antes', when: '27 de febrero de 1995' },
     B4: { title: 'Novena planta', when: '28 de febrero de 1995' },
   },
@@ -124,7 +124,7 @@ export default {
         'Danny, tu cuarto de Leyton está encima de una lavandería y las centrifugadoras zumban en la bemol. Te has acostumbrado a componer en ese tono; si no, todo el edificio suena desafinado.',
         'Tienes un [[sampler|sampler]] con catorce segundos de memoria, una caja de ritmos a la que le falta un botón y mantas en las paredes. Sunna está sentada en el suelo en calcetines y canta en un micro metido dentro de una de sus botas, porque así «suena como en una barca».',
         'A las tres de la madrugada tenéis ocho compases que no os cansan. Eso no había pasado nunca. Todo lo demás os cansa antes de las cuatro.',
-        'Hay que decidir. ¿Alrededor de qué construís el tema?',
+        'Su voz y el [[amen|break]] tiran en direcciones distintas. ¿Alrededor de qué construís el tema?',
       ],
       choices: {
         voice: 'De su voz. Que todo lo demás guarde silencio',
@@ -136,7 +136,7 @@ export default {
     cutting: {
       title: 'El hombre de la lupa',
       text: [
-        'El taller de corte está en un sótano del Soho y huele a laca caliente. El ingeniero se llama Len, tiene sesenta años y le ha cortado [[dubplate|dubplates]] a todo el que alguna vez cruzó Londres con una maleta de discos y una idea.',
+        'El taller de corte está en un sótano del Soho y huele a laca caliente. El ingeniero se llama Len, tiene sesenta años, solo trabaja de noche y le ha cortado [[dubplate|dubplates]] a todo el que alguna vez cruzó Londres con una maleta de discos y una idea.',
         'Len escucha el tema una vez, entero, con los ojos cerrados. Luego se pone la lupa.',
         { if: { flag: 'secret_tape' }, t: 'Es la grabación del Wick. Los cuarenta segundos. Pasaste tres semanas intentando cambiarlos por otra cosa y no pudiste, porque nada más respira así. A Sunna le dijiste que «aún le estabas dando vueltas».' },
         { if: { flag: 'honest' }, t: 'Es el tema con su voz. Ella se lo sabe de memoria, hasta la última respiración.' },
@@ -365,7 +365,7 @@ export default {
         'Tu padre está sentado junto a la ventana. Ha adelgazado una persona entera. No te pregunta cuándo te vas. Señala con la cabeza el casete que hay en el alféizar.',
         { if: { flag: 'together' }, t: 'Danny está en el umbral con las botas de otro. Tu padre lo examina como examina el tiempo y le sirve café antes de servirse él. Danny no recibirá en su vida un cumplido mayor.' },
         { if: { flag: 'left' }, t: 'La nota que le dejaste a Danny tenía cinco palabras. Por el camino se te ocurrieron unas doscientas más.' },
-        '—Jón la grabó de la radio —dice tu padre—. La pongo todas las mañanas. Cantas como si no escuchara nadie.',
+        '—Jón me dio la cinta que le mandaste —dice tu padre—. La pongo todas las mañanas. Cantas como si no escuchara nadie.',
         'Calla un buen rato. La tetera habla por él.',
         '—Yo escucho —dice.',
       ],
