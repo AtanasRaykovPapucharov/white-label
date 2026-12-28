@@ -4,6 +4,7 @@ import { SCENES, CHAPTERS, ENDINGS, STAT_MAX, chapterOf, povOf } from '@/story/b
 import { loadContent } from '@/story/content'
 import { read, write, forget } from '@/services/storage'
 import { useStudio } from './studio'
+import { reportEnding } from '@/hub.js'
 
 /* One reading at a time, written to disk after every step. `checkpoints` keeps
    the state at the start of each chapter, so a reader can go back and choose
@@ -54,6 +55,7 @@ export const useGame = defineStore('game', {
       const { ending } = SCENES[next.scene]
       if (ending) {
         this.readings++
+        if (!this.endings[ending]) reportEnding(ending) // Game Book Hub: откритият финал в профила
         this.endings = { ...this.endings, [ending]: this.endings[ending] ?? new Date().toISOString() }
         write('endings', this.endings)
         write('readings', this.readings)

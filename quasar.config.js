@@ -2,7 +2,7 @@ import { defineConfig } from '#q-app'
 import { writeServiceWorker } from './scripts/offline.mjs'
 
 export default defineConfig((ctx) => ({
-  boot: ['i18n', 'head', 'offline'],
+  boot: ['gbh', 'i18n', 'head', 'offline'], // 'gbh' първи: прогресът от облака на хъба идва преди store-овете
   css: ['app.scss'],
   extras: ['material-icons'],
 

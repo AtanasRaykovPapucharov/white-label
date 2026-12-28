@@ -1,6 +1,7 @@
 <template>
   <div class="app" :class="route.name" :data-side="side">
     <header class="top">
+      <HubBack />
       <router-link to="/" class="brand">
         <img :src="record" alt="" width="34" height="34" />
         <span class="display">{{ t('title') }}</span>
@@ -21,6 +22,7 @@
 </template>
 
 <script setup>
+import HubBack from '@/components/HubBack.vue'
 import { computed, ref, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
