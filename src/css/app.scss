@@ -1,0 +1,113 @@
+/* One flat colour per side of the record, ink, and white label paper.
+   Side A (Danny) is London's sodium light; side B (Sunna) is snow at noon in December. */
+:root {
+  --ink: #1a1038;
+  --uv: #5b2be0;
+  --pink: #ff4f8b;
+  --sodium: #ff9b21;
+  --glacier: #9cc4ff;
+  --mint: #4fd2c2;
+
+  --side: var(--sodium);
+  --side-deep: #e07c00;
+  --paper: #fff;
+  --paper-2: #f1edfa;
+  --text: #1a1038;
+  --text-2: #574b7d;
+  --line: #1a1038;
+  --hair: #d9d2ee;
+  --action: var(--uv);
+
+  --display: 'Dela Gothic One', 'Sofia Sans Variable', sans-serif;
+  --prose: 'Literata Variable', Georgia, serif;
+  --ui: 'Sofia Sans Variable', system-ui, sans-serif;
+  --prose-size: 1.125rem;
+  --nav-h: calc(60px + env(safe-area-inset-bottom));
+}
+[data-size='0'] { --prose-size: 1rem; }
+[data-size='2'] { --prose-size: 1.3rem; }
+[data-size='3'] { --prose-size: 1.5rem; }
+
+/* set on .app, not :root, so that they follow --side there */
+.app { --ground: var(--side); --on-ground: var(--ink); }
+.body--dark .app { --ground: #1a1038; --on-ground: #fff; }
+.app[data-side='a'] { --side: var(--sodium); --side-deep: #e07c00; }
+.app[data-side='b'] { --side: var(--glacier); --side-deep: #6d9fe6; }
+.app[data-side='crate'] { --side: var(--mint); --side-deep: #2ea99a; }
+.app[data-side='studio'] { --side: #cfc6ea; --side-deep: #a99ad3; }
+
+/* Lamp off: the same print on night paper */
+.body--dark {
+  --paper: #281a52;
+  --paper-2: #35246a;
+  --text: #f4f0ff;
+  --text-2: #bdb0e6;
+  --line: #6a55a8;
+  --hair: #45327f;
+  --action: #b79cff;
+}
+
+html, body { background: var(--ink); }
+body { font-family: var(--ui); font-size: 1.0625rem; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+body.body--dark { background: var(--ink); color: #fff; }
+.app { min-height: 100vh; min-height: 100dvh; background: var(--ground); color: var(--on-ground); transition: background-color 0.45s; }
+
+h1, h2, h3, p { margin: 0; }
+.display { font-family: var(--display); font-weight: 400; line-height: 1.06; letter-spacing: -0.01em; text-wrap: balance; }
+.wrap { width: min(1240px, 100% - 40px); margin-inline: auto; }
+button { font: inherit; color: inherit; }
+:where(button, a, input, [tabindex]):focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 52px; padding: 10px 22px; border: 2px solid var(--ink); border-radius: 4px;
+  background: var(--ink); color: #fff; font-weight: 700; font-size: 1.0625rem; line-height: 1.2;
+  text-decoration: none; cursor: pointer; transition: transform 0.08s, background-color 0.15s, color 0.15s;
+}
+@media (hover: hover) { .btn:hover { background: var(--uv); border-color: var(--uv); } }
+.btn:active { transform: translateY(2px); }
+.btn--line { background: transparent; color: var(--on-ground); border-color: currentColor; }
+@media (hover: hover) { .btn--line:hover { background: var(--ink); color: #fff; border-color: var(--ink); } }
+.btn--small { min-height: 44px; padding: 6px 14px; font-size: 1rem; }
+.btn[disabled] { opacity: 0.45; cursor: default; }
+.body--dark .btn:not(.btn--line) { background: var(--side); border-color: var(--side); color: var(--ink); }
+@media (hover: hover) { .body--dark .btn--line:hover { background: #fff; color: var(--ink); border-color: #fff; } }
+.link { background: none; border: 0; padding: 10px 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; font-weight: 600; cursor: pointer; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: transparent; color: inherit; cursor: pointer; font-size: 24px; flex: none;
+}
+.icon-btn:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+.q-slider.tint, .q-slider.tint * { color: var(--tint) !important; }
+.machine .q-slider__track, .play .q-slider__track { background: rgb(255 255 255 / 0.2); }
+.icon-btn[disabled] { opacity: 0.35; cursor: default; background: none; }
+
+/* ---------- segmented choice ---------- */
+.seg { display: inline-flex; border: 2px solid var(--line); border-radius: 4px; overflow: hidden; background: var(--paper); color: var(--text); }
+.seg button { border: 0; background: none; min-height: 40px; min-width: 40px; padding: 4px 12px; font-weight: 700; cursor: pointer; }
+.seg button + button { border-left: 2px solid var(--line); }
+.seg button[aria-pressed='true'], .seg button[aria-selected='true'] { background: var(--ink); color: #fff; }
+.body--dark .seg button[aria-pressed='true'], .body--dark .seg button[aria-selected='true'] { background: var(--side); color: var(--ink); }
+.seg button:focus-visible { outline-offset: -4px; }
+
+/* ---------- paper ---------- */
+.paper { background: var(--paper); color: var(--text); border-radius: 4px; }
+.sheet { position: relative; background: var(--paper) !important; color: var(--text) !important; border-radius: 6px !important; padding: 24px; width: min(520px, 100vw - 32px); max-width: none !important; box-shadow: none !important; }
+.sheet h2 { font-size: 1.6rem; padding-right: 44px; }
+.sheet > .icon-btn { position: absolute; top: 14px; right: 14px; z-index: 1; }
+.q-dialog__backdrop { background: rgb(26 16 56 / 0.72); }
+.q-notification { font-family: var(--ui); font-weight: 600; box-shadow: none; }
+.q-menu { background: var(--paper); color: var(--text); border: 2px solid var(--line); box-shadow: none; border-radius: 4px; }
+.q-item { min-height: 48px; font-weight: 600; }
+.q-dialog-plugin { background: var(--paper); color: var(--text); font-size: 1rem; }
+.field {
+  width: 100%; min-height: 52px; border: 2px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--text);
+  font: 600 1.125rem var(--ui); padding: 8px 14px;
+}
+.field::placeholder { color: var(--text-2); font-weight: 400; opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

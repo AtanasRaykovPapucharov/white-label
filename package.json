@@ -1,0 +1,43 @@
+{
+  "name": "white-label",
+  "version": "1.0.0",
+  "description": "White Label – an interactive love story and a music studio, London 1993–1995",
+  "productName": "White Label",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "quasar dev",
+    "build": "quasar build",
+    "build:single": "node scripts/single-file.mjs",
+    "serve": "quasar serve dist/spa",
+    "lint": "eslint -c ./eslint.config.js \"./src/**/*.{js,vue}\" \"./scripts/*.mjs\"",
+    "check-story": "node scripts/check-story.mjs",
+    "postinstall": "quasar prepare --silent"
+  },
+  "engines": {
+    "node": ">= 26 || ^24 || ^22.12"
+  },
+  "dependencies": {
+    "@fontsource-variable/literata": "^6.0.1",
+    "@fontsource-variable/sofia-sans": "^6.0.0",
+    "@fontsource/dela-gothic-one": "^6.0.0",
+    "@quasar/extras": "^2.1.0",
+    "pinia": "^4.1.1",
+    "quasar": "^2.37.0",
+    "vue": "^3.5.48",
+    "vue-i18n": "^11.7.2",
+    "vue-router": "^5.7.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@quasar/app-vite": "^3.11.0",
+    "@vue/eslint-config-prettier": "^10.2.0",
+    "autoprefixer": "^10.7.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
+    "vue-eslint-parser": "^10.5.1"
+  }
+}
