@@ -1,6 +1,6 @@
 /* Six tasks from the band. Each looks at the track on the desk; when it holds,
    the task is done and the story's Sound fader starts one notch higher. */
-import { TRACKS, newSong } from './model.js'
+import { TRACKS, isCut, newSong } from './model.js'
 import { PRESETS } from './presets.js'
 
 const on = (p, id, at) => at.every((i) => p[id][i] > 0)
@@ -68,7 +68,7 @@ export const LESSONS = [
       (s) => s.chain.length >= 8,
       (s) => new Set(s.chain).size >= 3,
       (s) => {
-        const busy = s.chain.map((i) => TRACKS.filter((t) => s.patterns[i][t.id].some((v) => (t.type === 'drum' ? v > 0 : v >= 0))).length)
+        const busy = s.chain.map((i, bar) => TRACKS.filter((t) => !isCut(s.cuts[bar], t.id) && s.patterns[i][t.id].some((v) => (t.type === 'drum' ? v > 0 : v >= 0))).length)
         return Math.max(...busy) - Math.min(...busy) >= 3
       },
     ],

@@ -1,5 +1,5 @@
 <template>
-  <div class="app" :data-side="side">
+  <div class="app" :class="route.name" :data-side="side">
     <header class="top">
       <router-link to="/" class="brand">
         <img :src="record" alt="" width="34" height="34" />
@@ -71,7 +71,11 @@ watchEffect(() => {
   .body--dark .tabs a.on { background: var(--side); color: var(--ink); }
 }
 @media (max-width: 899px) {
+  /* in the studio every line of a phone screen goes to the instrument */
+  .studio .top { display: contents; }
+  .studio .top > :not(.tabs) { display: none; }
   main { padding-bottom: var(--nav-h); }
+  .studio main { padding-bottom: 0; }
   .tabs {
     position: fixed; inset: auto 0 0; z-index: 50; display: grid; grid-template-columns: repeat(4, 1fr);
     height: var(--nav-h); padding-bottom: env(safe-area-inset-bottom); background: var(--ink); color: #fff;

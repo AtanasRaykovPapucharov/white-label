@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { PRESETS } from '@/studio/presets'
+import { makePart, makeRow, makeSong } from '@/studio/ideas'
 import { LESSONS, progress } from '@/studio/lessons'
-import { STEPS, MAX_BARS, TRACK, cleanSong, copySong, emptyPattern, isEmptySong, newSong } from '@/studio/model'
+import { HOLD, KITS, REST, STEPS, MAX_BARS, TRACK, cleanSong, copySong, emptyPattern, isEmptySong, newSong } from '@/studio/model'
 import { read, write } from '@/services/storage'
 import { useGame } from './game'
 
@@ -63,7 +64,12 @@ export const useStudio = defineStore('studio', {
     },
     keep() {
       clearTimeout(draftTimer)
-      draftTimer = setTimeout(() => write('draft', this.song), 250)
+      draftTimer = setTimeout(() => this.flush(), 250)
+    },
+    /** Also called when the app is put away: a phone may never bring it back. */
+    flush() {
+      clearTimeout(draftTimer)
+      write('draft', this.song)
     },
     swap(from, to) {
       if (!from.length) return
@@ -103,31 +109,70 @@ export const useStudio = defineStore('studio', {
       this.edit((s) => (s.patterns[to] = JSON.parse(JSON.stringify(s.patterns[this.pattern]))))
       this.pattern = to
     },
-    /** A musical guess: hits on likely steps, notes that mostly move by step. */
+    /** A new row for the track in hand, in the style of the song. */
     surprise() {
-      const t = TRACK[this.track]
-      const row = Array(STEPS).fill(t.type === 'drum' ? 0 : -1)
-      if (t.type === 'drum') {
-        const odds = {
-          kick: (i) => (i % 4 === 0 ? 0.85 : i % 2 === 0 ? 0.22 : 0.08), snare: (i) => (i % 8 === 4 ? 0.97 : 0.1), clap: (i) => (i % 8 === 4 ? 0.9 : 0.04),
-          hat: (i) => (i % 2 === 0 ? 0.8 : 0.4), ohat: (i) => (i % 4 === 2 ? 0.7 : 0.03), perc: () => 0.28,
-        }[t.id]
-        for (let i = 0; i < STEPS; i++) if (Math.random() < odds(i)) row[i] = i % 4 === 0 ? 2 : i % 2 ? 3 : 1
-      } else {
-        const long = ['pad', 'vox'].includes(t.id)
-        let n = [0, 2, 4][Math.floor(Math.random() * 3)]
-        for (let i = 0; i < STEPS; i++) {
-          if (t.id === 'pad' ? i > 0 : Math.random() > (long ? (i % 4 ? 0.06 : 0.8) : i % 2 ? 0.28 : 0.55)) continue
-          row[i] = n
-          n = Math.max(0, Math.min(9, n + [-2, -1, -1, 1, 1, 2, 4, -4][Math.floor(Math.random() * 8)]))
-        }
-      }
-      this.edit((s) => (s.patterns[this.pattern][t.id] = row))
+      this.edit((s) => (s.patterns[this.pattern][this.track] = makeRow(s, this.track, this.pattern)))
+    },
+
+    /* ---------- notes: placing, holding, removing ---------- */
+    placeNote(step, note, stroke) {
+      this.edit((s) => {
+        const row = s.patterns[this.pattern][this.track]
+        for (let k = step + 1; row[k] === HOLD; k++) row[k] = REST // what was held through here ends here
+        row[step] = note
+      }, stroke)
+    },
+    /** Stretches the note that starts at `from` so that it lasts through `to`. */
+    holdNote(from, to, stroke) {
+      this.edit((s) => {
+        const row = s.patterns[this.pattern][this.track]
+        for (let k = from + 1; k <= to; k++) row[k] = HOLD
+        for (let k = to + 1; row[k] === HOLD; k++) row[k] = REST
+      }, stroke)
+    },
+    /** On a note: removes it. On its tail: shortens it to there. */
+    cutNote(step, stroke) {
+      this.edit((s) => {
+        const row = s.patterns[this.pattern][this.track]
+        for (let k = step + 1; row[k] === HOLD; k++) row[k] = REST
+        row[step] = REST
+      }, stroke)
+    },
+
+    /* ---------- whole parts ---------- */
+    partOn(part) {
+      return part.tracks.some((id) => !this.song.tracks[id].mute)
+    },
+    togglePart(part) {
+      const mute = this.partOn(part)
+      this.edit((s) => part.tracks.forEach((id) => (s.tracks[id].mute = mute)))
+    },
+    newIdea(part) {
+      this.edit((s) => {
+        Object.assign(s.patterns[this.pattern], makePart(s, part.id, this.pattern))
+        part.tracks.forEach((id) => (s.tracks[id].mute = false))
+      })
+    },
+    nextSound(part) {
+      if (part.id === 'beat') return this.set({ kit: KITS[(KITS.indexOf(this.song.kit) + 1) % KITS.length] })
+      const { sounds } = TRACK[part.id]
+      this.setTrack(part.id, { sound: sounds[(sounds.indexOf(this.song.tracks[part.id].sound) + 1) % sounds.length] })
     },
 
     /* ---------- arrangement ---------- */
-    setChain(chain) {
-      this.edit((s) => (s.chain = chain.slice(0, MAX_BARS)))
+    setChain(chain, cuts = []) {
+      this.edit((s) => {
+        s.chain = chain.slice(0, MAX_BARS)
+        s.cuts = s.chain.map((_, i) => cuts[i] ?? 0)
+      })
+    },
+    /** Something played by hand becomes the arrangement; the mutes it used are let go. */
+    keepTake(take) {
+      this.edit((s) => {
+        s.chain = take.slice(0, MAX_BARS).map((b) => b.pattern)
+        s.cuts = take.slice(0, MAX_BARS).map((b) => b.cuts)
+        for (const id in s.tracks) s.tracks[id].mute = false
+      })
     },
 
     /* ---------- opening and saving ---------- */
@@ -142,6 +187,9 @@ export const useStudio = defineStore('studio', {
     openPreset(id) {
       this.open(PRESETS[id]())
     },
+    makeNew(genre, length, title) {
+      this.open(makeSong(genre, length, title))
+    },
     openEmpty() {
       this.open(newSong())
     },
@@ -154,6 +202,7 @@ export const useStudio = defineStore('studio', {
       else this.library.unshift(copy)
       if (!this.bandId) this.setBand(copy.id)
       this.keep()
+      navigator.storage?.persist?.().catch(() => {}) // ask the browser not to clear saved tracks
       return write('library', this.library) ? 'ok' : 'full'
     },
     remove(id) {

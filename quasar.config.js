@@ -1,7 +1,8 @@
 import { defineConfig } from '#q-app'
+import { writeServiceWorker } from './scripts/offline.mjs'
 
 export default defineConfig((ctx) => ({
-  boot: ['i18n', 'head'],
+  boot: ['i18n', 'head', 'offline'],
   css: ['app.scss'],
   extras: ['material-icons'],
 
@@ -11,6 +12,11 @@ export default defineConfig((ctx) => ({
     publicPath: ctx.dev ? '/' : './',
     // npm run build:single – everything in one HTML file that opens with a double click
     ...(process.env.SINGLE && { distDir: 'dist/single' }),
+    afterBuild({ quasarConf }) {
+      if (process.env.SINGLE) return
+      const { files, version } = writeServiceWorker(quasarConf.build.distDir)
+      console.log(` Offline • ${files} files kept on the device, version ${version}`)
+    },
     extendViteConf(conf) {
       if (!process.env.SINGLE) return
       conf.build.assetsInlineLimit = 1e8

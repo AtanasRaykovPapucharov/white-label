@@ -1,9 +1,7 @@
 <template>
   <div class="steps">
     <div class="tools">
-      <div class="pats" role="group" :aria-label="t('studio.tabs.steps')">
-        <button v-for="(p, i) in PATTERNS" :key="p" type="button" class="pat display" :aria-label="t('studio.pattern', { n: p })" :aria-pressed="studio.pattern === i" :class="{ blank: isEmptyPattern(studio.song.patterns[i]) }" @click="studio.pattern = i">{{ p }}</button>
-      </div>
+      <PatternDots class="grow" :heard="heard" @pick="studio.pattern = $event" />
       <button type="button" class="chip">{{ t('studio.copyTo') }}<q-icon name="expand_more" size="20px" />
         <q-menu><q-list><q-item v-for="(p, i) in PATTERNS" v-show="i !== studio.pattern" :key="p" v-close-popup clickable @click="studio.copyPattern(i)"><q-item-section>{{ t('studio.pattern', { n: p }) }}</q-item-section></q-item></q-list></q-menu>
       </button>
@@ -19,7 +17,7 @@
           <template v-if="tr.type === 'drum'">
             <button v-for="(v, i) in studio.steps[tr.id]" :key="i" type="button" class="cell" :class="['h' + v, { now: step === i, q: i % 8 < 4 }]" :data-track="tr.id" :data-step="i" :aria-label="t('studio.step', { track: t('studio.tracks.' + tr.id), n: i + 1 })" :aria-pressed="v > 0" @keydown.enter.space.prevent="tapDrum(tr.id, i)" />
           </template>
-          <button v-for="(v, i) in tr.type === 'note' ? studio.steps[tr.id] : []" :key="'n' + i" type="button" tabindex="-1" class="cell mini" :class="{ now: step === i, q: i % 8 < 4 }" :aria-label="t('studio.tracks.' + tr.id)" @click="studio.track = tr.id"><i v-if="v >= 0" :style="{ bottom: 8 + v * 8 + '%' }" /></button>
+          <button v-for="(v, i) in tr.type === 'note' ? studio.steps[tr.id] : []" :key="'n' + i" type="button" tabindex="-1" class="cell mini" :class="{ now: step === i, q: i % 8 < 4 }" :aria-label="t('studio.tracks.' + tr.id)" @click="studio.track = tr.id"><i v-if="own[tr.id][i] >= 0" :style="{ bottom: 6 + own[tr.id][i] * 8.4 + '%', left: v === HOLD ? '-4px' : '3px' }" /></button>
         </div>
       </div>
     </div>
@@ -28,7 +26,7 @@
     <div v-else class="chips" role="tablist" :aria-label="t('studio.title')">
       <button v-for="tr in TRACKS" :key="tr.id" :ref="(el) => (chipEls[tr.id] = el)" type="button" role="tab" class="trk" :class="{ quiet: !audible(tr.id) }" :aria-selected="studio.track === tr.id" :style="{ '--c': tr.color }" @click="studio.track = tr.id">
         {{ t('studio.short.' + tr.id) }}
-        <span class="dotline" aria-hidden="true"><i v-for="(v, i) in studio.steps[tr.id]" :key="i" :class="{ on: tr.type === 'drum' ? v > 0 : v >= 0 }" /></span>
+        <span class="dotline" aria-hidden="true"><i v-for="(v, i) in studio.steps[tr.id]" :key="i" :class="{ on: tr.type === 'drum' ? v > 0 : own[tr.id][i] >= 0 }" /></span>
       </button>
     </div>
 
@@ -49,10 +47,11 @@
           <div class="roll" :class="{ wide }" @pointerdown="paintStart" @pointermove="paintMove" @click="virtualClick">
             <div v-for="r in rows" :key="r.n" class="roll-row" :class="{ root: r.root }">
               <button type="button" class="key" tabindex="-1" @click="preview(studio.song, cur.id, r.n, false)">{{ r.name }}</button>
-              <button v-for="i in cols" :key="i" type="button" class="cell note" :class="{ set: studio.steps[cur.id][i] === r.n, now: step === i, q: i % 8 < 4 }" :data-track="cur.id" :data-step="i" :data-note="r.n" :aria-label="t('studio.noteStep', { note: r.name, n: i + 1 })" :aria-pressed="studio.steps[cur.id][i] === r.n" @keydown.enter.space.prevent="tapNote(i, r.n)" />
+              <button v-for="i in cols" :key="i" type="button" class="cell note" :class="{ set: studio.steps[cur.id][i] === r.n, held: studio.steps[cur.id][i] === HOLD && own[cur.id][i] === r.n, now: step === i, q: i % 8 < 4 }" :data-track="cur.id" :data-step="i" :data-note="r.n" :aria-label="t('studio.noteStep', { note: r.name, n: i + 1 })" :aria-pressed="studio.steps[cur.id][i] === r.n" @keydown.enter.space.prevent="tapNote(i, r.n)" />
             </div>
           </div>
         </template>
+        <p v-if="cur.type === 'note'" class="tip">{{ t('studio.holdHint') }}</p>
         <div class="tools under">
           <button type="button" class="chip" @click="studio.surprise()"><q-icon name="casino" size="20px" />{{ t('studio.random') }}</button>
           <button type="button" class="chip" @click="studio.clearTrack()">{{ t('studio.clearTrack') }}</button>
@@ -80,11 +79,12 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuasar } from 'quasar'
 import { useStudio } from '@/stores/studio'
-import { HIT, KITS, PATTERNS, ROWS, SCALES, TRACK, TRACKS, isEmptyPattern, midiOf, noteName } from '@/studio/model'
+import { HIT, HOLD, KITS, NOTES, PATTERNS, ROWS, SCALES, TRACK, TRACKS, midiOf, noteName, owners } from '@/studio/model'
 import { preview } from '@/studio/engine'
 import KnobRow from './KnobRow.vue'
+import PatternDots from './PatternDots.vue'
 
-defineProps({ step: { type: Number, default: -1 } })
+defineProps({ step: { type: Number, default: -1 }, heard: { type: Number, default: -1 } })
 const { t } = useI18n()
 const $q = useQuasar()
 const studio = useStudio()
@@ -95,6 +95,8 @@ const chipEls = reactive({})
 
 const cur = computed(() => TRACK[studio.track])
 const mix = computed(() => studio.song.tracks[studio.track])
+// which note sounds at each step, held ones included
+const own = computed(() => Object.fromEntries(NOTES.map((n) => [n.id, owners(studio.steps[n.id])])))
 const audible = (id) => {
   const all = studio.song.tracks
   return TRACKS.some((x) => all[x.id].solo) ? all[id].solo : !all[id].mute
@@ -114,44 +116,78 @@ function setSound(s) {
   preview(studio.song, cur.value.id, 0, false)
 }
 
-/* ---------- placing steps: a tap toggles, a drag paints ---------- */
+/* ---------- placing steps ----------
+   Drums: a tap toggles, a drag paints. Notes: a tap places or removes, a drag to
+   the right holds the note, a drag across rows draws a melody. */
 let brush = null
 const spot = (el) => {
   const d = el?.closest?.('[data-step]')?.dataset
   return d ? { track: d.track, step: +d.step, note: d.note === undefined ? null : +d.note } : null
 }
-function put(s, value) {
+function putDrum(s, value) {
   if (studio.track !== s.track) studio.track = s.track
   studio.setStep(s.step, value, brush?.id ?? null)
-  if (TRACK[s.track].type === 'drum') value && preview(studio.song, s.track, value, true)
-  else if (value >= 0) preview(studio.song, s.track, value, false)
+  if (value) preview(studio.song, s.track, value, true)
+}
+function putNote(step, note) {
+  studio.placeNote(step, note, brush?.id ?? null)
+  preview(studio.song, studio.track, note, false)
 }
 function paintStart(e) {
   const s = spot(e.target)
   if (!s || e.button > 0) return
-  const now = studio.steps[s.track][s.step]
-  const drum = TRACK[s.track].type === 'drum'
-  brush = { id: 'p' + e.timeStamp, track: s.track, drum, erase: drum ? now === tool.value : now === s.note, at: `${s.step}/${s.note}` }
-  put(s, brush.erase ? (drum ? 0 : -1) : drum ? tool.value : s.note)
+  const id = 'p' + e.timeStamp
+  if (s.note === null) {
+    const erase = studio.steps[s.track][s.step] === tool.value
+    brush = { id, track: s.track, erase, at: s.step, edited: true }
+    return putDrum(s, erase ? 0 : tool.value)
+  }
+  const there = own.value[s.track][s.step] === s.note // on a note or on its tail
+  let from = s.step
+  while (there && studio.steps[s.track][from] === HOLD) from--
+  brush = { id, track: s.track, from, note: s.note, at: s.step, tap: there ? s.step : null, edited: !there }
+  if (!there) putNote(s.step, s.note)
 }
 function paintMove(e) {
   if (!brush) return
   const s = spot(document.elementFromPoint(e.clientX, e.clientY))
-  if (!s || s.track !== brush.track || `${s.step}/${s.note}` === brush.at) return
-  brush.at = `${s.step}/${s.note}`
-  const v = brush.erase ? (brush.drum ? 0 : -1) : brush.drum ? tool.value : s.note
-  if (brush.erase && !brush.drum && studio.steps[s.track][s.step] !== s.note) return
-  if (studio.steps[s.track][s.step] !== v) put(s, v)
+  if (!s || s.track !== brush.track) return
+  if (s.note === null) {
+    if (s.step === brush.at) return
+    brush.at = s.step
+    const v = brush.erase ? 0 : tool.value
+    if (studio.steps[s.track][s.step] !== v) putDrum(s, v)
+    return
+  }
+  if (s.step === brush.at && s.note === brush.note) return
+  brush.tap = null
+  brush.at = s.step
+  if (s.note === brush.note) {
+    if (s.step < brush.from) return
+    studio.holdNote(brush.from, s.step, brush.id)
+  } else {
+    Object.assign(brush, { from: s.step, note: s.note })
+    putNote(s.step, s.note)
+  }
+  brush.edited = true
+}
+const lift = () => {
+  if (brush?.tap !== null && brush?.tap !== undefined) studio.cutNote(brush.tap)
+  brush = null
+  studio.endStroke()
 }
 /* On a phone the finger that starts a scroll touches a pad first. When the browser
    takes the gesture over for scrolling, that touch must not change the pattern. */
 function dropStroke() {
-  if (brush) {
+  if (brush?.edited) {
     studio.undo()
     studio.future.pop()
   }
-  lift()
+  brush = null
+  studio.endStroke()
 }
+const tapDrum = (track, step) => putDrum({ track, step }, studio.steps[track][step] === tool.value ? 0 : tool.value)
+const tapNote = (step, n) => (own.value[studio.track][step] === n ? studio.cutNote(step) : putNote(step, n))
 /** A click with no pointer behind it: screen readers and switch controls. */
 function virtualClick(e) {
   const s = spot(e.target)
@@ -159,12 +195,6 @@ function virtualClick(e) {
   if (s.note === null) tapDrum(s.track, s.step)
   else tapNote(s.step, s.note)
 }
-const lift = () => {
-  brush = null
-  studio.endStroke()
-}
-const tapDrum = (track, step) => put({ track, step }, studio.steps[track][step] === tool.value ? 0 : tool.value)
-const tapNote = (step, n) => put({ track: studio.track, step }, studio.steps[studio.track][step] === n ? -1 : n)
 
 const reveal = () => chipEls[studio.track]?.scrollIntoView({ block: 'nearest', inline: 'center' })
 watch(() => studio.track, reveal, { flush: 'post' })
@@ -181,10 +211,7 @@ onBeforeUnmount(() => {
 <style lang="scss" scoped>
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .under { margin-top: 12px; }
-.pats { display: flex; gap: 6px; margin-right: auto; }
-.pat { width: 50px; height: 50px; border-radius: 50%; border: 0; background: #fff; color: #1a1038; font-size: 1.2rem; cursor: pointer; }
-.pat.blank { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #7a68b4; }
-.pat[aria-pressed='true'] { background: #ff9b21; color: #1a1038; box-shadow: none; }
+.grow { margin-right: auto; }
 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 2px solid #7a68b4; border-radius: 4px; background: none; color: #fff; font-weight: 650; cursor: pointer; }
 .chip:hover { background: #45327f; }
 
@@ -231,6 +258,9 @@ onBeforeUnmount(() => {
 .key { border: 0; background: none; color: #c9bff0; font-weight: 600; text-align: left; padding: 0; cursor: pointer; font-size: 0.9375rem; }
 .root .key { color: #fff; font-weight: 800; }
 .note { height: 34px; }
+.note.held { background: color-mix(in srgb, var(--c) 62%, #1a1038) !important; margin-left: -3px; border-radius: 0 3px 3px 0; }
+.wide .note.held { margin-left: -4px; }
+.tip { margin-top: 10px; color: #c9bff0; line-height: 1.4; }
 .root .note:not(.set) { background: #3e2c78; &.q { background: #513c92; } }
 .wide .note { height: 26px; }
 

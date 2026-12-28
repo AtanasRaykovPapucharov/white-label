@@ -9,6 +9,10 @@
       </div>
     </div>
     <div class="globals">
+      <div>
+        <KnobRow :label="t('studio.knobs.bpm')" :value="studio.song.bpm" :min="60" :max="190" :step="1" plain @set="studio.set({ bpm: $event }, 'bpm')" @end="studio.endStroke()" />
+        <button type="button" class="beat" @pointerdown="beat" @click="$event.detail || beat()"><q-icon name="touch_app" size="24px" />{{ t('studio.tapTempo') }}</button>
+      </div>
       <KnobRow :label="t('studio.knobs.sweep')" :value="sweep" :min="-1" :max="1" @set="$emit('sweep', $event)" @end="$emit('sweep', sweep)" />
       <KnobRow :label="t('studio.knobs.swing')" :value="studio.song.swing" :max="0.6" :hint="t('studio.swingHint')" @set="studio.set({ swing: $event }, 'swing')" @end="studio.endStroke()" />
       <KnobRow :label="t('studio.knobs.pump')" :value="studio.song.pump" :hint="t('studio.pumpHint')" @set="studio.set({ pump: $event }, 'pump')" @end="studio.endStroke()" />
@@ -28,6 +32,18 @@ defineProps({ sweep: { type: Number, default: 0 } })
 defineEmits(['sweep'])
 const { t } = useI18n()
 const studio = useStudio()
+/* Tap along to whatever is in your head: the average of the last few taps. */
+let taps = []
+function beat() {
+  const at = performance.now()
+  if (taps.length && at - taps.at(-1) > 2000) taps = []
+  taps = [...taps, at].slice(-6)
+  if (taps.length < 3) return
+  let bpm = 60000 / ((taps.at(-1) - taps[0]) / (taps.length - 1))
+  while (bpm < 60) bpm *= 2
+  while (bpm > 190) bpm /= 2
+  studio.set({ bpm: Math.round(bpm) }, 'bpm')
+}
 </script>
 
 <style lang="scss" scoped>
@@ -37,6 +53,7 @@ const studio = useStudio()
 .t { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: #a794dc; cursor: pointer; &[aria-pressed='true'] { background: #ff6f9f; color: #1a1038; } }
 .t.s[aria-pressed='true'] { background: #ffe05e; }
 .globals { display: grid; gap: 18px; align-content: start; }
+.beat { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; border: 2px solid #7a68b4; border-radius: 4px; background: #281a52; color: #fff; font-weight: 700; cursor: pointer; touch-action: manipulation; &:active { background: #ff9b21; color: #1a1038; } }
 .lb { display: block; font-weight: 600; margin-bottom: 8px; }
 .opts { display: flex; flex-wrap: wrap; gap: 6px; button { min-height: 44px; min-width: 46px; padding: 0 12px; border: 2px solid #7a68b4; border-radius: 4px; background: none; color: #fff; font-weight: 650; cursor: pointer; } [aria-pressed='true'] { background: #ff9b21; border-color: #ff9b21; color: #1a1038; } }
 .keys { display: grid; grid-template-columns: repeat(6, 1fr); button { padding: 0; min-width: 0; } }

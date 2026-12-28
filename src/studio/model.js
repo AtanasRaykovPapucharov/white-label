@@ -2,6 +2,7 @@
 
 export const STEPS = 16
 export const PATTERNS = ['A', 'B', 'C', 'D']
+export const GENRE_IDS = ['house', 'acid', 'jungle', 'triphop', 'ambient', 'garage']
 export const MAX_BARS = 32
 export const ROWS = 10 // how many scale notes a melodic track shows
 
@@ -12,16 +13,29 @@ export const TRACKS = [
   { id: 'hat', type: 'drum', color: '#ff7a59' },
   { id: 'ohat', type: 'drum', color: '#ff9a86' },
   { id: 'perc', type: 'drum', color: '#ff6f91' },
-  { id: 'bass', type: 'note', color: '#8f6bff', sounds: ['acid', 'sub', 'reese'] },
-  { id: 'stab', type: 'note', color: '#ff6fc0', chord: true, sounds: ['rave', 'organ', 'piano'] },
-  { id: 'lead', type: 'note', color: '#4fd2c2', sounds: ['bleep', 'saw', 'bell'] },
+  { id: 'fx', type: 'drum', color: '#ffe05e', sounds: ['crash', 'riser', 'siren', 'zap'] },
+  { id: 'bass', type: 'note', color: '#8f6bff', sounds: ['acid', 'sub', 'reese', 'wub'] },
+  { id: 'stab', type: 'note', color: '#ff6fc0', chord: true, sounds: ['rave', 'organ', 'piano', 'pluck'] },
+  { id: 'lead', type: 'note', color: '#4fd2c2', sounds: ['bleep', 'saw', 'bell', 'whistle'] },
   { id: 'vox', type: 'note', color: '#9cc4ff', sounds: ['ah', 'oo', 'eh'] },
-  { id: 'pad', type: 'note', color: '#c3b4ff', chord: true, sounds: ['strings', 'glass', 'choir'] },
+  { id: 'pad', type: 'note', color: '#c3b4ff', chord: true, sounds: ['strings', 'glass', 'choir', 'warm'] },
 ]
 export const TRACK = Object.fromEntries(TRACKS.map((t) => [t.id, t]))
 export const DRUMS = TRACKS.filter((t) => t.type === 'drum')
 export const NOTES = TRACKS.filter((t) => t.type === 'note')
-export const KITS = ['club', 'break', 'dust']
+export const KITS = ['club', 'break', 'dust', 'deep']
+
+/* What a listener calls "the drums", "the bass"… The Jam screen and the
+   arrangement switch these on and off. The order is the bit order in `cuts`. */
+export const PARTS = [
+  { id: 'beat', tracks: ['kick', 'snare', 'clap', 'hat', 'ohat', 'perc', 'fx'], color: '#ff9b21' },
+  ...['bass', 'stab', 'lead', 'vox', 'pad'].map((id) => ({ id, tracks: [id], color: TRACK[id].color })),
+]
+/** Is this track silenced by a bar's mask? */
+export const isCut = (mask, trackId) => PARTS.some((p, i) => mask & (1 << i) && p.tracks.includes(trackId))
+
+export const REST = -1
+export const HOLD = -2 // the note before it keeps sounding
 
 // what one drum step can hold
 export const HIT = { none: 0, hit: 1, accent: 2, ghost: 3, roll: 4 }
@@ -42,7 +56,8 @@ export function midiOf(song, trackId, degree) {
   const scale = SCALES[song.scale] ?? SCALES.minor
   const oct = Math.floor(degree / scale.length)
   const step = ((degree % scale.length) + scale.length) % scale.length
-  return BASE_OCT[trackId] + song.key + 12 * (oct + (song.tracks[trackId].oct ?? 0)) + scale[step]
+  const key = trackId === 'lead' && song.key > 6 ? song.key - 12 : song.key // never shrill, whatever the key
+  return BASE_OCT[trackId] + key + 12 * (oct + (song.tracks[trackId].oct ?? 0)) + scale[step]
 }
 /** The notes a step sounds: one, or a chord built in thirds from the scale. */
 export function chordOf(song, trackId, degree) {
@@ -60,7 +75,7 @@ export const emptyPattern = () =>
 
 const DEFAULT_MIX = {
   kick: { vol: 0.9 }, snare: { vol: 0.7 }, clap: { vol: 0.6, space: 0.15 }, hat: { vol: 0.45 },
-  ohat: { vol: 0.42 }, perc: { vol: 0.5, echo: 0.1 },
+  ohat: { vol: 0.42 }, perc: { vol: 0.5, echo: 0.1 }, fx: { vol: 0.42, echo: 0.3, space: 0.4 },
   bass: { vol: 0.7, cut: 0.42, res: 0.55, gate: 0.7 },
   stab: { vol: 0.5, cut: 0.7, gate: 0.8, echo: 0.3, space: 0.2 },
   lead: { vol: 0.42, cut: 0.75, gate: 0.8, echo: 0.4, space: 0.25 },
@@ -79,11 +94,12 @@ export function newSong(over = {}) {
       ...over.tracks?.[t.id],
     }
   return {
-    v: 1, id: uid(), title: '', bpm: 124, swing: 0, key: 8, scale: 'minor', kit: 'club', pump: 0.35,
+    v: 1, id: uid(), title: '', bpm: 124, swing: 0, key: 8, scale: 'minor', kit: 'club', pump: 0.35, genre: 'house',
     ...over,
     tracks,
     patterns: PATTERNS.map((_, i) => ({ ...emptyPattern(), ...over.patterns?.[i] })),
     chain: over.chain ? [...over.chain] : [0, 0, 0, 0],
+    cuts: (over.chain ?? [0, 0, 0, 0]).map((_, i) => over.cuts?.[i] ?? 0), // per bar: which parts are out
   }
 }
 
@@ -115,7 +131,7 @@ export function cleanSong(raw) {
         Array.from({ length: STEPS }, (_, s) =>
           t.type === 'drum'
             ? Math.round(num(p[t.id]?.[s], 0, 4, 0))
-            : Math.round(num(p[t.id]?.[s], -1, ROWS - 1, -1)),
+            : Math.round(num(p[t.id]?.[s], HOLD, ROWS - 1, REST)),
         ),
       ]),
     )
@@ -127,7 +143,9 @@ export function cleanSong(raw) {
     bpm: Math.round(num(raw.bpm, 60, 190, 124)), swing: num(raw.swing, 0, 0.6, 0),
     key: Math.round(num(raw.key, 0, 11, 0)), scale: SCALES[raw.scale] ? raw.scale : 'minor',
     kit: KITS.includes(raw.kit) ? raw.kit : 'club', pump: num(raw.pump, 0, 1, 0.35),
+    genre: GENRE_IDS.includes(raw.genre) ? raw.genre : 'house',
     tracks, patterns, chain: chain.length ? chain : [0],
+    cuts: (chain.length ? chain : [0]).map((_, i) => Math.round(num(raw.cuts?.[i], 0, 2 ** PARTS.length - 1, 0))),
   }
 }
 
@@ -136,17 +154,40 @@ export const isEmptyPattern = (p) =>
 export const isEmptySong = (s) => s.patterns.every(isEmptyPattern)
 export const songSeconds = (s) => (s.chain.length * STEPS * 15) / s.bpm
 
+/** For each step: which note sounds there, counting held ones. −1 = silence. */
+export function owners(row) {
+  let n = REST
+  return row.map((v) => (n = v === HOLD ? n : v))
+}
+/** How many steps after `at` the note is held. */
+export function heldFor(row, at) {
+  let n = 0
+  while (row[at + 1 + n] === HOLD) n++
+  return n
+}
+
 /* ---------- a track as a short text, for sharing ---------- */
-export const encodeSong = (song) => {
-  const bytes = new TextEncoder().encode(JSON.stringify({ ...song, id: undefined }))
+const toText = (bytes) => {
   let bin = ''
   bytes.forEach((b) => (bin += String.fromCharCode(b)))
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
-export const decodeSong = (code) => {
+const toBytes = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer())
+
+/** "z…" is deflated, about a tenth of the size; older browsers write plain text. */
+export async function encodeSong(song) {
+  const bytes = new TextEncoder().encode(JSON.stringify({ ...song, id: undefined }))
+  return typeof CompressionStream === 'undefined' ? toText(bytes) : 'z' + toText(await through(bytes, new CompressionStream('deflate-raw')))
+}
+/** Takes a code or a whole link with ?t=code in it. */
+export async function decodeSong(input) {
   try {
-    const bin = atob(String(code).trim().replace(/-/g, '+').replace(/_/g, '/'))
-    return cleanSong(JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))))
+    const text = String(input).trim()
+    const code = text.match(/[?&]t=([\w-]+)/)?.[1] ?? text
+    if (code.length > 60000) return null
+    const bytes = code[0] === 'z' ? await through(toBytes(code.slice(1)), new DecompressionStream('deflate-raw')) : toBytes(code)
+    return cleanSong(JSON.parse(new TextDecoder().decode(bytes)))
   } catch {
     return null
   }

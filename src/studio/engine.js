@@ -1,7 +1,7 @@
 /* The player. One AudioContext, one rig sounding at a time; starting something
    new fades the old one out. Songs are read live, so an edit is heard on the next step. */
 import { createRig, setDesk, playStep, playNote, playDrum, sweep, singNote, drumHit } from './sounds.js'
-import { STEPS, songSeconds } from './model.js'
+import { STEPS, isCut, songSeconds } from './model.js'
 
 let ctx = null
 let now = null // { rig, song, mode, …}
@@ -18,24 +18,37 @@ const tell = () => listeners.forEach((fn) => fn(state()))
 
 export const state = () => (now ? { playing: true, id: now.song.id, owner: now.owner } : { playing: false, id: null, owner: null })
 
-const AHEAD = 0.14
+/* How far ahead notes are handed to the sound card. In the background a browser
+   lets us run only about once a second, so there we plan further. */
+const ahead = () => (document.hidden ? 1.8 : 0.14)
+
 function tick() {
   const p = now
   if (!p) return
-  while (p.next < ctx.currentTime + AHEAD) {
-    const { song } = p
+  while (p.next < ctx.currentTime + ahead()) {
+    const { song, fx } = p
     if (p.next < ctx.currentTime - 0.3) p.next = ctx.currentTime + 0.05 // the tab was asleep
-    const bar = p.mode === 'song' ? p.bar % song.chain.length : 0
-    const pattern = p.mode === 'song' ? song.chain[bar] : p.pattern()
-    setDesk(p.rig, song, p.next)
-    playStep(p.rig, song, song.patterns[pattern], p.step, p.next)
-    p.marks.push({ t: p.next, step: p.step, bar, pattern })
-    if (p.marks.length > 24) p.marks.shift()
+    const whole = p.mode === 'song'
+    if (p.step === 0) {
+      // patterns change on the bar line, so a tap is never out of time
+      p.at = whole ? p.bar % song.chain.length : 0
+      p.pat = whole ? song.chain[p.at] : p.pattern()
+      if (p.take && !whole) p.take(p.pat)
+    }
+    const mask = whole ? (song.cuts[p.at] ?? 0) : 0
+    let step = p.step
+    if (fx.stutter) step = (fx.from ??= p.step - (p.step % 2)) + (p.step % 2)
+    else fx.from = null
+    setDesk(p.rig, song, p.next, fx.echo)
+    playStep(p.rig, song, song.patterns[p.pat], step, p.next, (id) => isCut(mask, id) || (fx.drop && (id === 'kick' || id === 'bass')))
+    if (p.click && p.step % 4 === 0) drumHit(ctx, sfxOut(), 'perc', p.next, p.step ? 0.35 : 0.7, 'club')
+    p.marks.push({ t: p.next, step, clock: p.step, bar: p.at, pattern: p.pat })
+    if (p.marks.length > 48) p.marks.shift()
     p.next += 15 / song.bpm
     if (++p.step === STEPS) {
       p.step = 0
       p.bar++
-      if (p.mode === 'song' && p.once && p.bar >= song.chain.length) {
+      if (whole && p.once && p.bar >= song.chain.length) {
         const left = (p.next - ctx.currentTime) * 1000
         clearInterval(p.timer)
         p.timer = setTimeout(() => now === p && stop(1.2), left)
@@ -45,17 +58,32 @@ function tick() {
   }
 }
 
-/** @param opts { owner, mode: 'song'|'pattern', pattern: () => index, level, once, bar } */
-export function play(song, { owner = 'studio', mode = 'song', pattern = () => 0, level = 1, once = false, bar = 0, tone = 0 } = {}) {
+/** @param opts { owner, mode: 'song'|'pattern', pattern: () => index, level, once, bar, tone, click } */
+export function play(song, { owner = 'studio', mode = 'song', pattern = () => 0, level = 1, once = false, bar = 0, tone = 0, click = false } = {}) {
   audio()
   fadeOut(0.25)
   const rig = createRig(ctx, { level: 0 })
   rig.master.gain.setTargetAtTime(level, ctx.currentTime, owner === 'story' ? 0.6 : 0.01)
   if (tone) sweep(rig, tone)
-  now = { rig, song, mode, pattern, owner, once, level, step: 0, bar, next: ctx.currentTime + 0.06, marks: [], timer: 0 }
+  now = { rig, song, mode, pattern, owner, once, level, click, step: 0, bar, at: 0, pat: 0, fx: {}, take: null, next: ctx.currentTime + 0.06, marks: [], timer: 0 }
   now.timer = setInterval(tick, 25)
   tick()
   tell()
+}
+document.addEventListener('visibilitychange', tick)
+
+/* ---------- playing the desk by hand ---------- */
+/** 'stutter' repeats half a beat, 'echo' throws everything into the delay, 'drop' takes kick and bass out. */
+export const setFx = (name, on) => now && (now.fx[name] = on)
+/** Calls `fn(pattern)` on every bar line until it is set back to null. */
+export const onBar = (fn) => now && (now.take = fn)
+export const setClick = (on) => now && (now.click = on)
+/** The step closest to this moment – where a finger meant to land. */
+export function nearestStep() {
+  if (!now) return null
+  let best = null
+  for (const m of now.marks) if (!best || Math.abs(m.t - ctx.currentTime) < Math.abs(best.t - ctx.currentTime)) best = m
+  return best
 }
 
 function fadeOut(secs) {
@@ -110,6 +138,10 @@ function touchRig(song) {
 /** Hear a pad as it is pressed. Quiet while the song plays: the song itself will play it. */
 export function preview(song, id, value, isDrum) {
   if (now?.owner === 'studio') return
+  strike(song, id, value, isDrum)
+}
+/** A pad played by hand: always sounds, whatever else is playing. */
+export function strike(song, id, value, isDrum) {
   const rig = touchRig(song)
   if (isDrum) playDrum(rig, song, id, value, ctx.currentTime + 0.01)
   else playNote(rig, { ...song, tracks: { ...song.tracks, [id]: { ...song.tracks[id], gate: Math.min(3, song.tracks[id].gate) } } }, id, value, ctx.currentTime + 0.01)
@@ -161,11 +193,12 @@ export async function renderWav(song) {
   const rig = createRig(off)
   setDesk(rig, song, 0)
   let t = 0.02
-  for (const p of song.chain)
+  song.chain.forEach((p, bar) => {
     for (let s = 0; s < STEPS; s++) {
-      playStep(rig, song, song.patterns[p], s, t)
+      playStep(rig, song, song.patterns[p], s, t, (id) => isCut(song.cuts?.[bar] ?? 0, id))
       t += 15 / song.bpm
     }
+  })
   return wavBlob(await off.startRendering())
 }
 function wavBlob(buf) {

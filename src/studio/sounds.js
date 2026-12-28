@@ -1,6 +1,6 @@
 /* Every sound in the book is made here, from oscillators and noise. No samples.
    The same functions run live and in an OfflineAudioContext (WAV export). */
-import { HIT_GAIN, TRACKS, TRACK, chordOf, hz } from './model.js'
+import { HIT_GAIN, HOLD, TRACKS, TRACK, chordOf, heldFor, hz } from './model.js'
 
 const noiseCache = new WeakMap()
 function noise(ctx) {
@@ -94,10 +94,12 @@ const KICK = {
   club: { from: 170, to: 47, sweep: 0.075, decay: 0.42, click: 0.35, amt: 2 },
   break: { from: 200, to: 62, sweep: 0.045, decay: 0.2, click: 0.5, amt: 3 },
   dust: { from: 120, to: 50, sweep: 0.06, decay: 0.3, click: 0.12, amt: 4 },
+  deep: { from: 140, to: 43, sweep: 0.05, decay: 0.85, click: 0.2, amt: 2.4 },
 }
 const SNARE = {
   club: { tone: 185, toneDecay: 0.11, noise: 0.19, hp: 1100, lp: 11000, mix: 0.95 },
   break: { tone: 235, toneDecay: 0.08, noise: 0.13, hp: 1700, lp: 14000, mix: 1.15 },
+  deep: { tone: 190, toneDecay: 0.09, noise: 0.15, hp: 1400, lp: 9000, mix: 0.8 },
   dust: { tone: 165, toneDecay: 0.12, noise: 0.17, hp: 500, lp: 5200, mix: 1.1 },
 }
 const drum = {
@@ -134,10 +136,49 @@ const drum = {
       hiss(ctx, t, t + 0.1).connect(filter(ctx, 'bandpass', 4200, 1.4)).connect(holdEnv(ctx, t, g * 0.7, 0.03, 0.02, 0.05)).connect(out)
       return
     }
+    if (kit === 'deep') {
+      const bp = filter(ctx, 'bandpass', 860, 2.2)
+      for (const f of [555, 835]) osc(ctx, 'square', f, t, t + 0.35).connect(bp)
+      bp.connect(hitEnv(ctx, t, g * 0.7, 0.28)).connect(out)
+      return
+    }
     const f = kit === 'club' ? 420 : 260
     const o = osc(ctx, 'sine', f * 1.35, t, t + 0.25)
     o.frequency.exponentialRampToValueAtTime(f, t + 0.03)
     o.connect(hitEnv(ctx, t, g * 0.8, kit === 'club' ? 0.07 : 0.2)).connect(out)
+  },
+  /* one-shots: `stepLen` lets the riser last exactly one bar */
+  fx(ctx, out, t, g, kit, sound, stepLen = 0.12) {
+    if (sound === 'crash') {
+      hiss(ctx, t, t + 1.9).connect(filter(ctx, 'highpass', 4200)).connect(hitEnv(ctx, t, g * 0.8, 1.8)).connect(out)
+    } else if (sound === 'riser') {
+      const L = stepLen * 16
+      const s = ctx.createBufferSource()
+      s.buffer = noise(ctx)
+      s.loop = true
+      s.start(t)
+      s.stop(t + L)
+      const f = filter(ctx, 'bandpass', 300, 1.6)
+      f.frequency.setValueAtTime(260, t)
+      f.frequency.exponentialRampToValueAtTime(8500, t + L)
+      const e = ctx.createGain()
+      e.gain.setValueAtTime(0.001, t)
+      e.gain.exponentialRampToValueAtTime(g * 0.9, t + L * 0.97)
+      e.gain.linearRampToValueAtTime(0, t + L)
+      s.connect(f).connect(e).connect(out)
+    } else if (sound === 'siren') {
+      const L = stepLen * 8
+      const o = osc(ctx, 'square', 620, t, t + L + 0.1)
+      for (let k = 0; k < 4; k++) {
+        o.frequency.linearRampToValueAtTime(1180, t + (L * (k + 0.5)) / 4)
+        o.frequency.linearRampToValueAtTime(620, t + (L * (k + 1)) / 4)
+      }
+      o.connect(filter(ctx, 'lowpass', 2600)).connect(holdEnv(ctx, t, g * 0.24, L, 0.02, 0.08)).connect(out)
+    } else {
+      const o = osc(ctx, 'sawtooth', 2600, t, t + 0.35)
+      o.frequency.exponentialRampToValueAtTime(70, t + 0.22)
+      o.connect(hitEnv(ctx, t, g * 0.5, 0.26)).connect(out)
+    }
   },
 }
 
@@ -182,7 +223,32 @@ const synth = {
     }
     osc(ctx, 'sine', hz(m), t, t + len + 0.1).connect(gainAt(ctx, 0.7)).connect(f)
   },
+  /** The filter opens and shuts in time: three times a beat. */
+  wub(ctx, out, t, [m], len, tr, prev, bpm) {
+    const base = cutHz(tr.cut)
+    const f = filter(ctx, 'lowpass', base * 1.8, 2 + tr.res * 9)
+    const lfo = osc(ctx, 'sine', bpm / 30, t, t + len + 0.1)
+    lfo.connect(gainAt(ctx, base * 1.5)).connect(f.frequency)
+    osc(ctx, 'sawtooth', hz(m), t, t + len + 0.1, -6).connect(gainAt(ctx, 0.5)).connect(f)
+    osc(ctx, 'square', hz(m), t, t + len + 0.1, 6).connect(gainAt(ctx, 0.35)).connect(f)
+    f.connect(drive(ctx, 2)).connect(holdEnv(ctx, t, 0.42, len, 0.006, 0.04)).connect(out)
+    osc(ctx, 'sine', hz(m), t, t + len + 0.1).connect(holdEnv(ctx, t, 0.3, len, 0.006, 0.04)).connect(out)
+  },
   /* stab */
+  pluck(ctx, out, t, notes, len, tr) {
+    const f = filter(ctx, 'lowpass', 1000, 1 + tr.res * 6)
+    const top = Math.min(14000, cutHz(tr.cut) * 3)
+    f.frequency.setValueAtTime(top, t)
+    f.frequency.exponentialRampToValueAtTime(240, t + 0.24)
+    f.connect(out)
+    notes.forEach((m, i) => {
+      const at = t + i * 0.012 // a thumb across the strings
+      const e = hitEnv(ctx, at, 0.4, 0.34 + Math.min(0.8, len * 0.4))
+      e.connect(f)
+      osc(ctx, 'sawtooth', hz(m), at, at + 1.3, 3).connect(gainAt(ctx, 0.5)).connect(e)
+      osc(ctx, 'triangle', hz(m), at, at + 1.3).connect(e)
+    })
+  },
   rave(ctx, out, t, notes, len, tr) {
     const f = filtered(ctx, out, t, tr, 2.4, 0.2, len, 0.3, 0.003, 0.09)
     for (const m of notes) {
@@ -194,7 +260,7 @@ const synth = {
   organ(ctx, out, t, notes, len, tr) {
     const f = filtered(ctx, out, t, tr, 1.2, 0.1, len, 0.3, 0.004, 0.05)
     for (const m of notes)
-      waveOsc(ctx, 'organ', hz(m), t, t + len + 0.1).connect(gainAt(ctx, 1.5)).connect(f)
+      waveOsc(ctx, 'organ', hz(m), t, t + len + 0.1).connect(gainAt(ctx, 0.95)).connect(f)
     hiss(ctx, t, t + 0.02).connect(hitEnv(ctx, t, 0.12, 0.012)).connect(out)
   },
   piano(ctx, out, t, notes, len, tr) {
@@ -218,7 +284,7 @@ const synth = {
   },
   saw(ctx, out, t, [m], len, tr) {
     const f = filtered(ctx, out, t, tr, 1.8, 0.3, len, 0.3, 0.008, 0.12)
-    for (const det of [-17, -6, 0, 7, 16]) osc(ctx, 'sawtooth', hz(m), t, t + len + 0.2, det).connect(gainAt(ctx, 0.36)).connect(f)
+    for (const det of [-17, -6, 0, 7, 16]) osc(ctx, 'sawtooth', hz(m), t, t + len + 0.2, det).connect(gainAt(ctx, 0.62)).connect(f)
   },
   bell(ctx, out, t, [m], len, tr) {
     const f = hz(m)
@@ -231,7 +297,25 @@ const synth = {
     mod.connect(depth).connect(car.frequency)
     car.connect(hitEnv(ctx, t, 0.7, L)).connect(out)
   },
+  whistle(ctx, out, t, [m], len, tr, prev) {
+    const f = hz(m)
+    const end = t + len + 0.2
+    const o = osc(ctx, 'triangle', prev ? hz(prev) : f * 0.96, t, end)
+    o.frequency.exponentialRampToValueAtTime(f, t + 0.05)
+    const amt = ctx.createGain()
+    amt.gain.setValueAtTime(0, t)
+    amt.gain.linearRampToValueAtTime(f * 0.012, t + 0.3)
+    osc(ctx, 'sine', 5.6, t, end).connect(amt).connect(o.frequency)
+    const e = holdEnv(ctx, t, 0.5, len, 0.03, 0.12)
+    o.connect(e)
+    hiss(ctx, t, Math.min(end, t + 0.7)).connect(filter(ctx, 'bandpass', Math.min(9000, f * 2), 5)).connect(gainAt(ctx, 0.12 + tr.cut * 0.12)).connect(e)
+    e.connect(out)
+  },
   /* pad */
+  warm(ctx, out, t, notes, len, tr) {
+    const f = filtered(ctx, out, t, { ...tr, res: 0 }, 0.8, 0.6, len, 0.24, 0.3, 0.6)
+    for (const m of notes) for (const det of [-7, 7]) osc(ctx, 'triangle', hz(m), t, t + len + 0.7, det).connect(f)
+  },
   strings(ctx, out, t, notes, len, tr) {
     const f = filtered(ctx, out, t, { ...tr, res: tr.res * 0.3 }, 0.7, 0.8, len, 0.2, 0.35, 0.7)
     for (const m of notes)
@@ -247,7 +331,7 @@ const synth = {
     }
   },
   choir(ctx, out, t, notes, len) {
-    voice(ctx, out, t, notes, len, 'ah', 0.16, 0.4, 0.8)
+    voice(ctx, out, t, notes, len, 'ah', 0.55, 0.4, 0.8)
   },
 }
 
@@ -257,6 +341,7 @@ const VOWELS = {
   oo: [[330, 1, 7], [720, 0.35, 10], [2600, 0.07, 14], [3700, 0.03, 16]],
   eh: [[430, 1, 8], [1900, 0.42, 14], [2700, 0.24, 16], [3700, 0.1, 18]],
 }
+const EVEN = { ah: 1, oo: 3.4, eh: 1.7 } // some vowels let far less through; this levels them
 function voice(ctx, out, t, notes, len, vowel, peak, attack, release, prev) {
   const end = t + len + release + 0.1
   const throat = gainAt(ctx, 1)
@@ -275,7 +360,7 @@ function voice(ctx, out, t, notes, len, vowel, peak, attack, release, prev) {
     }
   }
   hiss(ctx, t, Math.min(end, t + 1.9)).connect(gainAt(ctx, 0.05)).connect(throat)
-  const env = holdEnv(ctx, t, peak * 1.2, len, attack, release)
+  const env = holdEnv(ctx, t, peak * 1.2 * EVEN[vowel], len, attack, release)
   for (const [f, g, q] of VOWELS[vowel]) throat.connect(filter(ctx, 'bandpass', f, q)).connect(gainAt(ctx, g)).connect(env)
   env.connect(out)
 }
@@ -313,7 +398,9 @@ export function createRig(ctx, { level = 1, out = ctx.destination } = {}) {
   analyser.minDecibels = -85
   analyser.maxDecibels = -12
   const bus = gainAt(ctx, 0.6)
-  bus.connect(lp).connect(hp).connect(comp).connect(clip).connect(master)
+  const air = filter(ctx, 'highshelf', 5200)
+  air.gain.value = 3.5
+  bus.connect(air).connect(lp).connect(hp).connect(comp).connect(clip).connect(master)
   master.connect(analyser)
   master.connect(out)
 
@@ -351,19 +438,20 @@ export function createRig(ctx, { level = 1, out = ctx.destination } = {}) {
 }
 
 /** Moves the desk to where the song's knobs are. Cheap when nothing changed. */
-export function setDesk(rig, song, t = rig.ctx.currentTime) {
+export function setDesk(rig, song, t = rig.ctx.currentTime, throwEcho = false) {
   const solo = TRACKS.some((x) => song.tracks[x.id].solo)
   for (const x of TRACKS) {
     const tr = song.tracks[x.id]
     const c = rig.ch[x.id]
     const on = solo ? tr.solo : !tr.mute
-    const now = `${on}${tr.vol}${tr.echo}${tr.space}${tr.cut}`
+    const echo = throwEcho && x.id !== 'kick' && x.id !== 'bass' ? 0.85 : tr.echo
+    const now = `${on} ${tr.vol} ${echo} ${tr.space} ${tr.cut}`
     if (now === c.was) continue
     const first = !c.was
     c.was = now
     const set = (p, v) => (first ? p.setValueAtTime(v, t) : p.setTargetAtTime(v, t, 0.02))
     set(c.vol.gain, on ? tr.vol ** 1.6 * 1.25 : 0)
-    set(c.echo.gain, tr.echo * 0.8)
+    set(c.echo.gain, echo * 0.8)
     set(c.space.gain, tr.space * 0.9)
     if (x.type === 'drum') set(c.tone.frequency, Math.min(20000, 250 * 2 ** (tr.cut * 6.4)))
   }
@@ -380,25 +468,28 @@ export function sweep(rig, x, t = rig.ctx.currentTime) {
 
 const seconds = (song) => 15 / song.bpm
 
-export function playNote(rig, song, id, degree, t, prevDegree = null) {
+/** `held`: extra steps the note is held for; without them the Length knob decides. */
+export function playNote(rig, song, id, degree, t, prevDegree = null, held = 0) {
   const tr = song.tracks[id]
-  const len = Math.max(0.05, tr.gate * seconds(song) * 0.96)
+  const len = Math.max(0.05, (held ? held + 0.95 : tr.gate * 0.96) * seconds(song))
   const notes = chordOf(song, id, degree)
   const out = rig.ch[id].input
   if (id === 'vox') voice(rig.ctx, out, t, notes, len, tr.sound, 0.55, 0.04, 0.16, prevDegree === null ? null : chordOf(song, id, prevDegree)[0])
-  else synth[tr.sound](rig.ctx, out, t, notes, len, tr, prevDegree === null ? null : chordOf(song, id, prevDegree)[0])
+  else synth[tr.sound](rig.ctx, out, t, notes, len, tr, prevDegree === null ? null : chordOf(song, id, prevDegree)[0], song.bpm)
 }
 export function playDrum(rig, song, id, value, t) {
   const out = rig.ch[id].input
   const g = HIT_GAIN[value]
-  drum[id](rig.ctx, out, t, g, song.kit)
-  if (value === 4) drum[id](rig.ctx, out, t + seconds(song) / 2, g * 0.75, song.kit)
+  const { sound } = song.tracks[id]
+  drum[id](rig.ctx, out, t, g, song.kit, sound, seconds(song))
+  if (value === 4 && id !== 'fx') drum[id](rig.ctx, out, t + seconds(song) / 2, g * 0.75, song.kit)
 }
 
-/** Everything that sounds on one step of one pattern. */
-export function playStep(rig, song, pattern, step, time) {
+/** Everything that sounds on one step of one pattern, except tracks `silent(id)` rules out. */
+export function playStep(rig, song, pattern, step, time, silent = null) {
   const t = time + (step % 2 ? song.swing * seconds(song) * 0.66 : 0)
   for (const x of TRACKS) {
+    if (silent?.(x.id)) continue
     const v = pattern[x.id][step]
     if (x.type === 'drum') {
       if (!v) continue
@@ -410,9 +501,13 @@ export function playStep(rig, song, pattern, step, time) {
         p.linearRampToValueAtTime(1, t + Math.min(0.26, seconds(song) * 3))
       }
     } else if (v >= 0) {
-      const before = step > 0 ? pattern[x.id][step - 1] : -1
-      const slides = (x.id === 'bass' || x.id === 'vox') && before >= 0 && before !== v && song.tracks[x.id].gate >= 0.7
-      playNote(rig, song, x.id, v, t, slides ? before : null)
+      const row = pattern[x.id]
+      let k = step - 1
+      while (k > 0 && row[k] === HOLD) k--
+      const before = k >= 0 ? row[k] : -1
+      const joined = step - 1 > k || song.tracks[x.id].gate >= 0.7 // held up to here, or long enough to touch
+      const slides = (x.id === 'bass' || x.id === 'vox' || x.id === 'lead') && before >= 0 && before !== v && joined
+      playNote(rig, song, x.id, v, t, slides ? before : null, heldFor(row, step))
     }
   }
 }

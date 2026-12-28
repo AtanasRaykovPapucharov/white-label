@@ -15,6 +15,7 @@ html = html
   .replace(/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/, (m, src) => ((script = file(src).replaceAll('</script', '<\\/script')), ''))
   .replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, (m, href) => `<style>${file(href)}</style>`)
   .replace(/<link rel=("?)manifest\1[^>]*>/, '')
+  .replace(/<link rel=("?)apple-touch-icon\1[^>]*>/, '')
   .replace(/href=("?)icons\/record\.svg\1/, () => `href="data:image/svg+xml,${encodeURIComponent(readFileSync('public/icons/record.svg', 'utf8'))}"`)
   .replace('</body>', () => `<script type="module">${script}</script></body>`)
 mkdirSync('play', { recursive: true })

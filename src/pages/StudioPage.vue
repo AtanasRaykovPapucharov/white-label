@@ -4,11 +4,12 @@
       <h1 class="sr">{{ t('studio.title') }}</h1>
       <input v-model="title" class="title display" maxlength="40" :placeholder="t('studio.untitled')" :aria-label="t('studio.name')" autocomplete="off" spellcheck="false" @change="rename" />
       <button class="icon-btn" type="button" :aria-label="t('studio.undo')" :disabled="!studio.past.length" @click="studio.undo()"><q-icon name="undo" /></button>
-      <button class="icon-btn" type="button" :aria-label="t('studio.redo')" :disabled="!studio.future.length" @click="studio.redo()"><q-icon name="redo" /></button>
+      <button class="icon-btn" type="button" :aria-label="t('studio.redo')" :class="{ spare: !studio.future.length }" :disabled="!studio.future.length" @click="studio.redo()"><q-icon name="redo" /></button>
       <button class="btn btn--small" type="button" @click="save">{{ t('studio.save') }}</button>
       <button class="icon-btn" type="button" :aria-label="t('studio.menu')"><q-icon name="more_vert" />
         <q-menu anchor="bottom right" self="top right" max-height="70vh">
           <q-list class="menu">
+            <q-item v-close-popup clickable @click="making = true"><q-item-section avatar><q-icon name="auto_awesome" /></q-item-section><q-item-section>{{ t('studio.jam.make') }}</q-item-section></q-item>
             <q-item v-close-popup clickable @click="studio.openEmpty()"><q-item-section avatar><q-icon name="note_add" /></q-item-section><q-item-section>{{ t('studio.newTrack') }}</q-item-section></q-item>
             <q-item-label header>{{ t('studio.fromPreset') }}</q-item-label>
             <div class="presets"><button v-for="p in PRESET_IDS" :key="p" v-close-popup type="button" @click="studio.openPreset(p)">{{ t('studio.presets.' + p) }}</button></div>
@@ -17,10 +18,11 @@
               <q-item v-for="s in studio.library" :key="s.id" v-close-popup clickable @click="studio.open(s)"><q-item-section avatar><q-icon name="album" /></q-item-section><q-item-section>{{ s.title || t('studio.untitled') }}</q-item-section></q-item>
             </template>
             <q-separator />
+            <q-item v-if="canShare" v-close-popup clickable @click="shareAudio"><q-item-section avatar><q-icon name="ios_share" /></q-item-section><q-item-section>{{ t('studio.shareAudio') }}</q-item-section></q-item>
+            <q-item v-close-popup clickable @click="copyCode"><q-item-section avatar><q-icon name="link" /></q-item-section><q-item-section>{{ t('studio.shareCode') }}</q-item-section></q-item>
             <q-item v-close-popup clickable @click="exportWav"><q-item-section avatar><q-icon name="download" /></q-item-section><q-item-section>{{ t('studio.exportWav') }}</q-item-section></q-item>
             <q-item v-close-popup clickable @click="exportJson"><q-item-section avatar><q-icon name="save" /></q-item-section><q-item-section>{{ t('studio.exportJson') }}</q-item-section></q-item>
             <q-item v-close-popup clickable @click="file.click()"><q-item-section avatar><q-icon name="folder_open" /></q-item-section><q-item-section>{{ t('studio.importJson') }}</q-item-section></q-item>
-            <q-item v-close-popup clickable @click="copyCode"><q-item-section avatar><q-icon name="share" /></q-item-section><q-item-section>{{ t('studio.shareCode') }}</q-item-section></q-item>
             <q-item v-close-popup clickable @click="pasteCode"><q-item-section avatar><q-icon name="content_paste" /></q-item-section><q-item-section>{{ t('studio.pasteCode') }}</q-item-section></q-item>
           </q-list>
         </q-menu>
@@ -31,7 +33,7 @@
     <div class="machine">
       <div class="wrap">
         <div class="views" role="tablist" :aria-label="t('studio.title')">
-          <button v-for="v in ['steps', 'arrange', 'mix', 'lessons']" :key="v" type="button" role="tab" :aria-selected="view === v" @click="view = v">{{ t('studio.tabs.' + v) }}</button>
+          <button v-for="v in VIEWS" :key="v.id" type="button" role="tab" :class="'v-' + v.id" :aria-selected="view === v.id" @click="view = v.id"><q-icon :name="v.icon" size="24px" />{{ t('studio.tabs.' + v.id) }}</button>
         </div>
 
         <aside v-if="studio.lessonNow && view !== 'lessons'" class="lesson" aria-live="polite">
@@ -40,12 +42,18 @@
           <button type="button" class="link" @click="studio.leaveLesson()">{{ t('studio.lessonLeave') }}</button>
         </aside>
 
-        <StepsView v-if="view === 'steps'" :step="player.step.value" />
-        <ArrangeView v-else-if="view === 'arrange'" :bar="player.bar.value" />
+        <JamView v-if="view === 'jam'" :player="player" @make="making = true" />
+        <PlayView v-else-if="view === 'play'" :player="player" />
+        <StepsView v-else-if="view === 'steps'" :step="player.here.value" :heard="player.heard.value" />
+        <ArrangeView v-else-if="view === 'arrange'" :bar="player.bar.value" @from="playFrom" />
         <MixView v-else-if="view === 'mix'" :sweep="player.sweep.value" @sweep="player.setFilter" />
         <LessonsView v-else @start="startLesson" />
+
+        <button v-if="view === 'jam'" type="button" class="tasks" @click="view = 'lessons'"><q-icon name="school" size="26px" /><span><b>{{ t('studio.tabs.lessons') }}</b>{{ t('studio.jam.tasks') }}</span><b>{{ studio.lessonsDone }}/{{ LESSONS.length }}</b></button>
       </div>
     </div>
+
+    <MakeDialog v-model="making" @go="make" />
 
     <div class="transport">
       <button type="button" class="play" :aria-label="t(player.playing.value ? 'studio.stop' : 'studio.play')" @click="player.toggle()"><q-icon :name="player.playing.value ? 'stop' : 'play_arrow'" size="38px" /></button>
@@ -70,11 +78,17 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { copyToClipboard, exportFile, useQuasar } from 'quasar'
+import { useRoute, useRouter } from 'vue-router'
 import { useStudio } from '@/stores/studio'
+import { read, write } from '@/services/storage'
+import { LESSONS } from '@/studio/lessons'
 import { PRESET_IDS } from '@/studio/presets'
 import { PATTERNS, cleanSong, decodeSong, encodeSong } from '@/studio/model'
 import { levels, renderWav } from '@/studio/engine'
 import { usePlayer } from '@/components/studio/usePlayer'
+import JamView from '@/components/studio/JamView.vue'
+import PlayView from '@/components/studio/PlayView.vue'
+import MakeDialog from '@/components/studio/MakeDialog.vue'
 import StepsView from '@/components/studio/StepsView.vue'
 import ArrangeView from '@/components/studio/ArrangeView.vue'
 import MixView from '@/components/studio/MixView.vue'
@@ -84,7 +98,18 @@ const { t } = useI18n()
 const $q = useQuasar()
 const studio = useStudio()
 const player = usePlayer()
-const view = ref('steps')
+const VIEWS = [
+  { id: 'jam', icon: 'widgets' },
+  { id: 'play', icon: 'piano' },
+  { id: 'steps', icon: 'grid_on' },
+  { id: 'arrange', icon: 'view_week' },
+  { id: 'mix', icon: 'tune' },
+  { id: 'lessons', icon: 'school' },
+]
+const last = read('studio-view', 'jam')
+const view = ref(VIEWS.some((v) => v.id === last) ? last : 'jam')
+watch(view, (v) => write('studio-view', v))
+const making = ref(false)
 const file = ref(null)
 const scope = ref(null)
 const title = ref(studio.song.title)
@@ -109,6 +134,21 @@ function setTempo(e) {
   studio.set({ bpm })
   e.target.value = bpm
 }
+/* ---------- a track in one tap ---------- */
+const hhmm = () => new Date().toTimeString().slice(0, 5)
+function make(genre, length) {
+  making.value = false
+  studio.makeNew(genre, length, `${t('studio.presets.' + genre)} ${hhmm()}`)
+  view.value = 'jam'
+  player.setMode('song')
+  if (!player.playing.value) player.start()
+}
+function playFrom(bar) {
+  player.mode.value = 'song'
+  player.start(bar)
+}
+player.onKept((n) => say(t('studio.jam.kept', { n })))
+
 function startLesson(id) {
   studio.startLesson(id)
   view.value = id === 'shape' ? 'arrange' : 'steps'
@@ -117,6 +157,24 @@ function startLesson(id) {
 watch(() => studio.justDone, () => $q.notify({ message: t('studio.lessonDoneToast'), icon: 'check_circle', color: 'positive', timeout: 3200 }))
 
 /* ---------- in and out ---------- */
+const canShare = !!navigator.canShare?.({ files: [new File([''], 'a.wav', { type: 'audio/wav' })] })
+async function shareAudio() {
+  const note = $q.notify({ group: false, timeout: 0, spinner: true, message: t('studio.exporting'), color: 'dark' })
+  let sheet = null
+  try {
+    const wav = await renderWav(JSON.parse(JSON.stringify(studio.song)))
+    sheet = { files: [new File([wav], fileName() + '.wav', { type: 'audio/wav' })], title: name() }
+    note()
+    await navigator.share(sheet)
+  } catch (e) {
+    note()
+    if (e.name === 'AbortError') return // closed by hand
+    // rendering took too long for the browser to still count the tap: ask for another one
+    if (sheet && e.name === 'NotAllowedError')
+      $q.notify({ message: t('studio.shareReady'), color: 'dark', timeout: 9000, actions: [{ label: t('studio.shareNow'), color: 'accent', noCaps: true, handler: () => navigator.share(sheet).catch(() => {}) }] })
+    else say(t('studio.exportFailed'), 'negative')
+  }
+}
 async function exportWav() {
   const note = $q.notify({ group: false, timeout: 0, spinner: true, message: t('studio.exporting'), color: 'dark' })
   try {
@@ -143,10 +201,31 @@ async function importJson(e) {
   if (song) studio.open(song)
   else say(t('studio.badCode'), 'negative')
 }
-const copyCode = () => copyToClipboard(encodeSong({ ...studio.song, title: name() })).then(() => say(t('studio.codeCopied')))
+async function copyCode() {
+  const code = await encodeSong({ ...studio.song, title: name() })
+  const web = location.protocol.startsWith('http')
+  try {
+    await copyToClipboard(web ? `${location.href.split('#')[0]}#/studio?t=${code}` : code)
+    say(t('studio.codeCopied'))
+  } catch {
+    say(t('studio.copyFailed'), 'negative')
+  }
+}
+/* Someone sent a link: put their track on the desk. Undo brings back yours. */
+const route = useRoute()
+const router = useRouter()
+watch(() => route.query.t, async (code) => {
+  if (!code) return
+  const song = await decodeSong(code)
+  router.replace({ query: {} })
+  if (!song) return say(t('studio.badCode'), 'negative')
+  studio.open(song)
+  view.value = 'jam'
+  say(t('studio.opened', { title: song.title || t('studio.untitled') }))
+}, { immediate: true })
 function pasteCode() {
-  $q.dialog({ title: t('studio.pasteCode'), prompt: { model: '', type: 'textarea', label: t('studio.codeLabel') }, ok: { label: t('studio.open'), noCaps: true, unelevated: true }, cancel: { label: t('common.cancel'), noCaps: true, flat: true } }).onOk((code) => {
-    const song = decodeSong(code)
+  $q.dialog({ title: t('studio.pasteCode'), prompt: { model: '', type: 'textarea', label: t('studio.codeLabel') }, ok: { label: t('studio.open'), noCaps: true, unelevated: true }, cancel: { label: t('common.cancel'), noCaps: true, flat: true } }).onOk(async (code) => {
+    const song = await decodeSong(code)
     if (song) studio.open(song)
     else say(t('studio.badCode'), 'negative')
   })
@@ -178,25 +257,30 @@ function draw() {
   }
   raf = requestAnimationFrame(draw)
 }
+const away = () => document.hidden && studio.flush()
 onMounted(() => {
   window.addEventListener('keydown', key)
+  document.addEventListener('visibilitychange', away)
   draw()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', key)
+  document.removeEventListener('visibilitychange', away)
+  studio.flush()
   cancelAnimationFrame(raf)
 })
 </script>
 
 <style lang="scss" scoped>
-.studio { padding-bottom: 84px; }
 .headline { display: flex; align-items: center; gap: 4px; padding: 4px 0 14px; }
 .title { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font-size: clamp(1.4rem, 6vw, 3rem); padding: 0; line-height: 1.4; text-overflow: ellipsis; }
 .title::placeholder { color: currentColor; opacity: 0.45; }
-.machine { background: #1a1038; color: #fff; padding: 0 0 40px; min-height: calc(100vh - 230px); }
+.machine { background: #1a1038; color: #fff; padding: 0 0 116px; min-height: calc(100vh - 146px); }
 .body--dark .machine { background: #150c30; }
-.views { display: grid; grid-template-columns: repeat(4, auto); margin-bottom: 18px; border-bottom: 2px solid #45327f; }
+.views { display: grid; grid-template-columns: repeat(5, 1fr); margin-bottom: 18px; border-bottom: 2px solid #45327f; }
 .views button { border: 0; background: none; min-height: 56px; padding: 0 2px; font-weight: 700; color: #c9bff0; cursor: pointer; border-bottom: 5px solid transparent; margin-bottom: -2px; }
+.tasks { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 26px; padding: 12px 16px; border: 2px solid #45327f; border-radius: 4px; background: none; color: #fff; text-align: left; cursor: pointer; line-height: 1.35; span { flex: 1; color: #c9bff0; } b { display: block; color: #fff; } }
+@media (max-width: 899px) { .views button { display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 0.875rem; min-height: 58px; } .views .v-lessons { display: none; } }
 .views button[aria-selected='true'] { color: #fff; border-color: #ff9b21; }
 .lesson { background: #4fd2c2; color: #1a1038; padding: 14px 16px; margin-bottom: 18px; b { font-size: 1.15rem; } ul { list-style: none; margin: 8px 0 0; padding: 0; } li { display: flex; gap: 8px; line-height: 1.35; padding: 3px 0; } .ok { font-weight: 700; } .link { padding-bottom: 0; } }
 .menu { min-width: 290px; padding-bottom: 8px; .q-item__label--header { color: var(--text-2); font-weight: 700; } }
@@ -209,11 +293,11 @@ onBeforeUnmount(() => {
 .bpm { display: flex; align-items: center; .icon-btn { width: 36px; } input { width: 48px; border: 0; background: none; text-align: center; font: 800 1.35rem var(--ui); color: inherit; font-variant-numeric: tabular-nums; appearance: textfield; padding: 0; height: 44px; } input::-webkit-inner-spin-button { display: none; } }
 .sweep { display: flex; align-items: center; gap: 22px; flex: 1.4; font-weight: 700; .q-slider { min-width: 160px; } }
 canvas { width: 180px; height: 44px; background: #1a1038; }
-@media (max-width: 899px) { .transport { bottom: var(--nav-h); } .studio { padding-bottom: 80px; } .wrap { width: calc(100% - 32px); } }
+@media (max-width: 899px) { .headline { padding: 6px 0; gap: 0; .spare { display: none; } } .title { font-size: 1.25rem; } .views { margin-bottom: 10px; } .play { width: 52px; height: 52px; } .transport { bottom: var(--nav-h); padding-block: 7px; } .machine { padding-bottom: calc(var(--nav-h) + 96px); min-height: calc(100vh - 56px); } .wrap { width: calc(100% - 32px); } }
 @media (max-width: 359px) { .transport { gap: 6px; padding-inline: 8px; } .play { width: 52px; height: 52px; } .modes button { padding: 2px 1px; font-size: 0.875rem; } .bpm .icon-btn { width: 28px; font-size: 20px; } .bpm input { width: 42px; font-size: 1.2rem; } }
 @media (min-width: 900px) {
   .transport { padding: 12px 32px; gap: 28px; }
   .modes { flex: none; button { flex: 1 0 auto; padding: 4px 16px; font-size: 1rem; white-space: nowrap; } }
-  .views { justify-content: start; gap: 34px; }
+  .views { display: flex; gap: 30px; .q-icon { display: none; } }
 }
 </style>
