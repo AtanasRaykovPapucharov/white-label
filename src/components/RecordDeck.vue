@@ -22,7 +22,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { audio, onChange, play, scratch, state, stopFor } from '@/studio/engine'
 import { PRESETS } from '@/studio/presets'
@@ -35,13 +35,17 @@ const playing = ref(false)
 let raf = 0
 let last = 0
 let grab = null
-const off = onChange((s) => (playing.value = s.owner === 'cover'))
+const off = onChange((s) => {
+  playing.value = s.owner === 'cover'
+  cancelAnimationFrame(raf)
+  if (playing.value) raf = requestAnimationFrame(((last = performance.now()), frame))
+})
 
 function frame(now) {
   const dt = Math.min(60, now - last)
   last = now
   if (playing.value && !grab) angle.value += dt * 0.2 // 33⅓ turns a minute
-  raf = requestAnimationFrame(frame)
+  if (playing.value) raf = requestAnimationFrame(frame)
 }
 function toggle() {
   if (playing.value) stopFor('cover', 0.4)
@@ -70,7 +74,6 @@ function up() {
   if (grab && grab.moved < 5) toggle()
   grab = null
 }
-onMounted(() => (raf = requestAnimationFrame(frame)))
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
   off()

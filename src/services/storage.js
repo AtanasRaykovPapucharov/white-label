@@ -1,6 +1,9 @@
 /* The only place that touches localStorage. Private windows and full disks
    throw; the game then simply goes on without saving. */
 const PREFIX = 'white-label:'
+let frozen = false
+/** Nothing more is written until the page reloads (see boot/gbh.js). */
+export const freeze = () => (frozen = true)
 
 export function read(key, fallback = null) {
   try {
@@ -11,6 +14,7 @@ export function read(key, fallback = null) {
   }
 }
 export function write(key, value) {
+  if (frozen) return false
   try {
     localStorage.setItem(PREFIX + key, JSON.stringify(value))
     return true

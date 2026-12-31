@@ -131,3 +131,9 @@ button { font: inherit; color: inherit; }
 ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--pink); }
 @media (pointer: coarse) { :root { --sb: 6px; } .q-menu, .q-dialog, .chips { --sb: 8px; } ::-webkit-scrollbar-thumb { border-width: 1px; } }
 @media (forced-colors: active) { ::-webkit-scrollbar-thumb { background: ButtonText; } }
+
+/* the sounding step, see services/playhead.js. A shadow is only painted; anything
+   that adds a box would lay the whole grid out again on every step */
+@for $i from 0 through 15 {
+  [data-now='#{$i}'] [data-i='#{$i}'] { box-shadow: inset 0 0 0 99px rgb(255 255 255 / 0.34); }
+}

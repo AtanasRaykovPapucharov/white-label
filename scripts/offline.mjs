@@ -15,7 +15,14 @@ export function writeServiceWorker(dir) {
   writeFileSync(join(dir, 'sw.js'), `const CACHE = 'white-label-${version}'
 const FILES = ${JSON.stringify(['./', ...files.filter((f) => f !== 'index.html')])}
 
-self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))))
+/* A redirect here means the hub's guard sent us elsewhere (no session). Such an answer
+   must never be kept as the book: better no copy now than a wrong one for good. */
+async function keep(cache, file) {
+  const r = await fetch(file, { cache: file === './' ? 'reload' : 'default' })
+  if (!r.ok || r.redirected) throw new Error('not kept: ' + file)
+  await cache.put(file, r)
+}
+self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => keep(c, f))))))
 self.addEventListener('activate', (e) =>
   e.waitUntil(
     caches.keys()
@@ -27,7 +34,7 @@ self.addEventListener('activate', (e) =>
 /* The page itself: a fresh one if the network answers within three seconds, the
    kept one otherwise. Everything else has its version in its name: kept copy first. */
 async function page(request) {
-  const kept = await caches.match('./')
+  const kept = await caches.match('./', { cacheName: CACHE })
   const fresh = fetch(request)
   if (!kept) return fresh
   fresh.catch(() => {})

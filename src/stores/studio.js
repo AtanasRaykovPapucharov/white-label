@@ -1,9 +1,11 @@
 import { defineStore } from 'pinia'
 import { PRESETS } from '@/studio/presets'
-import { makePart, makeRow, makeSong } from '@/studio/ideas'
+import { makeDaily, makePart, makeRow, makeSong } from '@/studio/ideas'
 import { LESSONS, progress } from '@/studio/lessons'
 import { HOLD, KITS, REST, STEPS, MAX_BARS, TRACK, cleanSong, copySong, emptyPattern, isEmptySong, newSong } from '@/studio/model'
 import { read, write } from '@/services/storage'
+import { sweepSamples } from '@/services/samples'
+import { reportLesson } from '@/hub.js'
 import { useGame } from './game'
 
 const HISTORY = 60
@@ -159,6 +161,24 @@ export const useStudio = defineStore('studio', {
       this.setTrack(part.id, { sound: sounds[(sounds.indexOf(this.song.tracks[part.id].sound) + 1) % sounds.length] })
     },
 
+    /* ---------- a recording ---------- */
+    /** Puts it on the desk; if nothing plays it yet, a pattern is suggested right away. */
+    useSample(id) {
+      this.edit((s) => {
+        s.sample = id
+        s.tracks.smp.mute = false
+        if (s.patterns.some((p) => p.smp.some((v) => v >= 0))) return
+        s.tracks.smp.sound = ['jungle', 'garage', 'acid'].includes(s.genre) ? 'slice' : 'pitch'
+        s.patterns.forEach((p, i) => Object.assign(p, makePart(s, 'smp', i)))
+      })
+    },
+    dropSample() {
+      this.edit((s) => {
+        s.sample = null
+        for (const p of s.patterns) p.smp.fill(REST)
+      })
+    },
+
     /* ---------- arrangement ---------- */
     setChain(chain, cuts = []) {
       this.edit((s) => {
@@ -190,6 +210,9 @@ export const useStudio = defineStore('studio', {
     makeNew(genre, length, title) {
       this.open(makeSong(genre, length, title))
     },
+    openDaily(day, title) {
+      this.open(makeDaily(day, title))
+    },
     openEmpty() {
       this.open(newSong())
     },
@@ -209,6 +232,22 @@ export const useStudio = defineStore('studio', {
       this.library = this.library.filter((x) => x.id !== id)
       if (this.bandId === id) this.setBand(this.library[0]?.id ?? null)
       write('library', this.library)
+      this.tidy()
+    },
+    /** Changes a saved track without opening it. */
+    patchSaved(id, patch) {
+      const s = this.library.find((x) => x.id === id)
+      if (!s) return
+      Object.assign(s, patch)
+      if (this.song.id === id) Object.assign(this.song, patch)
+      write('library', this.library)
+      this.keep()
+    },
+    /** Recordings nobody uses any more are let go. */
+    tidy() {
+      const used = [this.song, ...this.library].map((s) => s.sample).filter(Boolean)
+      const undoable = [...this.past, ...this.future].join('')
+      return sweepSamples((id) => used.includes(id) || undoable.includes(id))
     },
     setBand(id) {
       this.bandId = id
@@ -232,7 +271,10 @@ export const useStudio = defineStore('studio', {
       this.done = { ...this.done, [l.id]: true }
       this.lesson = null
       write('lessons', this.done)
-      if (first) useGame().lessonReward()
+      if (first) {
+        useGame().lessonReward()
+        reportLesson(l.id)
+      }
       this.justDone = { id: l.id, at: Date.now() }
     },
   },

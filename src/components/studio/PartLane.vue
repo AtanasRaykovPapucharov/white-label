@@ -1,6 +1,6 @@
 <template>
-  <span class="lane" aria-hidden="true">
-    <span v-for="i in 16" :key="i" class="c" :class="{ now: step === i - 1, q: (i - 1) % 8 < 4 }"><i v-for="(m, k) in marks[i - 1]" :key="k" :style="m" /></span>
+  <span v-now="now" class="lane" aria-hidden="true">
+    <span v-for="i in 16" :key="i" class="c" :data-i="i - 1" :class="{ q: (i - 1) % 8 < 4 }"><i v-for="(m, k) in marks[i - 1]" :key="k" :style="m" /></span>
   </span>
 </template>
 
@@ -8,7 +8,8 @@
 /* A part's sixteen steps at a glance: drums as dots in rows, notes as a contour. */
 import { computed } from 'vue'
 import { HOLD, owners } from '@/studio/model'
-const props = defineProps({ part: { type: Object, required: true }, pattern: { type: Object, required: true }, step: { type: Number, default: -1 } })
+import { vNow } from '@/services/playhead'
+const props = defineProps({ part: { type: Object, required: true }, pattern: { type: Object, required: true }, now: { type: Object, required: true } })
 const marks = computed(() => {
   if (props.part.id !== 'beat') {
     const row = props.pattern[props.part.id]
@@ -24,6 +25,6 @@ const marks = computed(() => {
 .c { position: relative; background: rgb(26 16 56 / 0.1); }
 .c.q { background: rgb(26 16 56 / 0.18); }
 .c i { position: absolute; right: 0; height: 5px; background: currentColor; }
-.c.now { background: rgb(255 255 255 / 0.65); }
+
 @media (max-width: 899px) { .lane { gap: 1px; height: 32px; } .c i { height: 4px; } }
 </style>

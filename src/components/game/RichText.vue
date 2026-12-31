@@ -31,6 +31,8 @@ const parts = computed(() => {
 </script>
 
 <style scoped>
+/* *words* in the text are what somebody wrote on the label with a marker */
+em { font-family: var(--display); font-style: normal; font-size: 0.86em; }
 .term { display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: help; text-decoration: underline dotted var(--action); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .note { padding: 14px 16px; font-size: 1rem; line-height: 1.45; }
 .note b { display: block; font-size: 1.1rem; }

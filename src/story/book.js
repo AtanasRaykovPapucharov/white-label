@@ -21,7 +21,7 @@
      ending   – id from ENDINGS
 
    Conditions (if)
-     flag, notFlag, notFlags: [], min: { stat: n }, max: { stat: n }, again (a second reading)
+     flag, notFlag, notFlags: [], any: [], been / notBeen: scene id, min: { stat: n }, max: { stat: n }, again (a second reading)
    A test's `win` / `lose` are scene ids; its result text is content…win / lose.
 ===================================================== */
 
@@ -174,9 +174,16 @@ export const SCENES = {
   summer: {
     ch: 'A3', art: 'van', mood: 'house',
     choices: [
-      { id: 'fridge', to: 'field', effects: { add: S(0, 0, -1, 2) } },
-      { id: 'four', to: 'field', effects: { add: S(0, 0, 2) } },
-      { id: 'hers', to: 'field', effects: { add: S(1, 0, 0, 1) } },
+      { id: 'fridge', to: 'letter', effects: { add: S(0, 0, -1, 2) } },
+      { id: 'four', to: 'letter', effects: { add: S(0, 0, 2) } },
+      { id: 'hers', to: 'letter', effects: { add: S(1, 0, 0, 1) } },
+    ],
+  },
+  letter: {
+    ch: 'A3', art: 'letter', mood: 'ambient',
+    choices: [
+      { id: 'ask', to: 'field', effects: { add: S(0, 0, 2), flags: ['asked_priya'] } },
+      { id: 'hide', to: 'field', effects: { add: S(0, 0, 0, 1), flags: ['letter_secret'] } },
     ],
   },
   field: {
@@ -197,7 +204,14 @@ export const SCENES = {
     ch: 'A3', art: 'arch', mood: 'triphop',
     choices: [
       { id: 'sell', to: 'frances', effects: { add: S(1, 0, 2), flags: ['sold_crates'] } },
-      { id: 'contract', to: 'frances', effects: { add: S(0, 0, -1), flags: ['debt_open'] } },
+      { id: 'contract', to: 'carver', effects: { add: S(0, 0, -1), flags: ['debt_open'] } },
+    ],
+  },
+  carver: {
+    ch: 'A3', art: 'carver', mood: 'triphop',
+    choices: [
+      { id: 'work', to: 'frances', effects: { add: S(0, 1, 2), flags: ['worked_off'], unflags: ['debt_open'] } },
+      { id: 'wait', to: 'frances', effects: { add: S(0, 0, 0, 1) } },
     ],
   },
   frances: {
@@ -316,6 +330,46 @@ export const SCENES = {
   end_tape: { ch: 'B4', art: 'end_tape', mood: 'ambient', ending: 'tape' },
   end_silence: { ch: 'B4', art: 'end_silence', mood: null, ending: 'silence' },
 }
+
+/* Who knows what. For the notebook: the first state that holds is shown, and
+   `open` marks what somebody still does not know. Words: content.secrets[id][state]. */
+export const SECRETS = [
+  { id: 'tape', states: [
+    { s: 'twist', open: true, if: { flag: 'she_knows', notBeen: 'night' } },
+    { s: 'out', if: { any: ['honest', 'forgiven', 'cold', 'she_knows'], notFlag: 'no_tape' } },
+    { s: 'hid', open: true, if: { any: ['secret_tape', 'stolen'] } },
+  ] },
+  { id: 'ticket', states: [
+    { s: 'out', if: { flag: 'ticket_told' } },
+    { s: 'out', if: { flag: 'ticket_secret', been: 'night' } },
+    { s: 'hid', open: true, if: { flag: 'ticket_secret' } },
+  ] },
+  { id: 'credits', states: [
+    { s: 'out', if: { flag: 'equal' } },
+    { s: 'late', if: { flag: 'no_split', been: 'night' } },
+    { s: 'hid', open: true, if: { flag: 'no_split' } },
+  ] },
+  { id: 'letter', states: [
+    { s: 'out', if: { flag: 'asked_priya' } },
+    { s: 'out', if: { flag: 'letter_secret', been: 'truth' } },
+    { s: 'hid', open: true, if: { flag: 'letter_secret' } },
+  ] },
+  { id: 'debt', states: [
+    { s: 'paid', if: { any: ['sold_crates', 'worked_off'] } },
+    { s: 'out', if: { flag: 'debt_open', been: 'night' } },
+    { s: 'hid', open: true, if: { flag: 'debt_open' } },
+  ] },
+  { id: 'card', states: [
+    { s: 'out', if: { flag: 'danny_alone', been: 'night' } },
+    { s: 'hid', open: true, if: { flag: 'danny_alone' } },
+  ] },
+  { id: 'solo', states: [
+    { s: 'refused', if: { flag: 'refused' } },
+    { s: 'out', if: { flag: 'solo_told' } },
+    { s: 'out', if: { flag: 'solo_secret', been: 'night' } },
+    { s: 'hid', open: true, if: { flag: 'solo_secret' } },
+  ] },
+]
 
 export const chapterOf = (id) => CHAPTERS.find((c) => c.id === SCENES[id]?.ch)
 export const povOf = (id) => chapterOf(id)?.pov ?? 'danny'

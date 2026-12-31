@@ -269,6 +269,18 @@ export default {
         hers: 'Dáselo a Sunna y pregúntale qué piensa ella',
       },
     },
+    letter: {
+      title: 'Una carta de Mánchester',
+      text: [
+        'En una gasolinera cerca de Luton buscas el mapa y de la guantera cae un sobre. Está abierto y releído: el papel se ha ablandado por los pliegues.',
+        'La Universidad de Mánchester tiene el placer de ofrecer una plaza a la señorita Raman. Beca completa y un laboratorio con un sintetizador del tamaño de un armario. Le rogamos que conteste antes del viernes. El viernes fue hace tres semanas.',
+        'Por el parabrisas ves a Priya en la cola del té. Le explica al de la caja por qué le zumba la nevera.',
+      ],
+      choices: {
+        ask: 'Dale la carta y pregúntale',
+        hide: 'Déjala otra vez en la guantera. Si quiere, ya lo contará',
+      },
+    },
     field: {
       title: 'Un campo en Essex',
       text: [
@@ -303,6 +315,20 @@ export default {
       choices: {
         sell: 'Vende los discos. Mañana mismo',
         contract: '«Viene un contrato, Moss. El contrato lo cubrirá.»',
+      },
+    },
+    carver: {
+      title: 'El hombre de las fresias',
+      text: [
+        'Prueba de sonido en Kentish Town. Sobre el mejor altavoz del tío de Moss hay un hombre sentado, con una gabardina clara y un ramo en el regazo, que le hace señas a Moss para que siga.',
+        '—Carver —se presenta—. No te levantes, hijo. Me gusta ver trabajar a la gente.',
+        'Tiene la voz suave de un profesor de piano. Tres mil antes de Navidad, eso ya lo sabéis. Pero ha estado oyendo vuestro disco en el coche y se le ha ocurrido otra cosa: tres lunes en su club de Peckham, de diez a cuatro, sin cobrar. Cada lunes borra mil.',
+        '—O esperáis al contrato —dice, y apoya las flores contra el bajo—. Fresias. ¿A tu madre le gustan las fresias, Marlon?',
+        'Moss te mira a ti.',
+      ],
+      choices: {
+        work: '«Tres lunes. Y las flores se las lleva Moss.»',
+        wait: '«Tendrá su dinero cuando firmemos.»',
       },
     },
     frances: {
@@ -355,7 +381,7 @@ export default {
       choices: {
         alone: 'Coge el primer vuelo. Deja una nota',
         wake: 'Despierta a Danny. «Ven conmigo.»',
-        stay: 'Manda dinero y quédate. Faltan semanas para la firma',
+        stay: 'Manda dinero y quédate. La firma no es hasta febrero',
       },
     },
     fjord: {
@@ -401,7 +427,10 @@ export default {
       text: [
         'El agua tarda un siglo en hervir. Os sentáis en el suelo, porque en el suelo nadie preside la mesa.',
         '—Tengo miedo —dices— de que sin los discos solo sea un tío que está al lado de alguien con voz.',
-        'Moss dice que toca para no acabar de portero como su padre. Priya dice que rechazó una plaza en Mánchester por el grupo y que no lo contó para que no le dierais las gracias. Sunna le da vueltas a la taza mucho rato.',
+        'Moss dice que toca para no acabar de portero como su padre.',
+        { if: { flag: 'asked_priya' }, t: 'Priya dice que en Mánchester la habrían escuchado profesores y que aquí la escucha gente. Y que en la gasolinera te mintió al decir que no tenía miedo.' },
+        { if: { flag: 'letter_secret' }, t: 'Priya dice que rechazó una plaza en Mánchester por el grupo. Tú admites que lo sabes desde agosto. «Sé que lo sabes —responde—. Doblas las cartas torcidas.»' },
+        'Sunna le da vueltas a la taza mucho rato.',
         '—Siempre me dejo una puerta abierta —dice—. Un billete, un bolso, el abrigo cerca de la salida. No es por vosotros. Es que no sé cómo se queda una.',
         'A la una Priya lee el contrato en voz alta, entero, con la voz de un gato de un programa infantil. En la página cuarenta y cuatro deja de reírse todo el mundo. Dice que el sello puede sustituir a cualquiera de vosotros en cualquier momento. Menos a la voz.',
       ],
@@ -523,7 +552,8 @@ export default {
       text: [
         'Frances Orde mira el disco, luego a vosotros cuatro, luego otra vez el disco. «Os arrepentiréis», dice, y suena como si os envidiara un poco.',
         'En el ascensor nadie respira hasta la planta baja. Entonces Moss se echa a reír y no puede parar hasta la noche.',
-        'Las primeras trescientas las etiquetáis a mano, debajo de los trenes. En cada una hay cuatro nombres y nada más. Luego mil. Luego aparece un hombre de Berlín con una furgoneta vacía y la cartera llena. Carver recibe su dinero en un sobre en el que Priya ha escrito «para las flores».',
+        'Las primeras trescientas las etiquetáis a mano, debajo de los trenes. En cada una hay cuatro nombres y nada más. Luego mil. Luego aparece un hombre de Berlín con una furgoneta vacía y la cartera llena.',
+        { if: { flag: 'debt_open' }, t: 'Con el primer dinero Carver recibe el suyo, en un sobre en el que Priya ha escrito «para las flores».' },
         'Nunca llegáis a los supermercados. En 1999 un chaval para a Danny en Berwick Street con un ejemplar de la primera tirada y dice que quiere devolverlo: está gastado. En realidad no quiere devolverlo. Solo quiere que alguien le diga quién es ella.',
         'Danny te señala. Tú estás al fondo pegando etiquetas, y en la ventana está el sol, como si nada, y esta vez levantas la cabeza.',
       ],
@@ -572,7 +602,9 @@ export default {
       title: 'El último surco',
       text: [
         'Al final de cada disco hay un tramo sin música. La aguja da vueltas y chasquea hasta que alguien se levanta a quitarla.',
-        'A las seis de la tarde el vigilante apaga las luces de la novena planta. Moss vende el bajo para pagar a Carver y lo recupera dos años después. Priya se va a Mánchester. Danny deja de pinchar hasta las cuatro de la mañana, y luego lo deja del todo.',
+        'A las seis de la tarde el vigilante apaga las luces de la novena planta. Priya escribe a Mánchester para preguntar si la plaza sigue libre. Danny deja de pinchar hasta las cuatro de la mañana, y luego lo deja del todo.',
+        { if: { flag: 'debt_open' }, t: 'Moss vende el bajo para pagar a Carver y lo recupera dos años después.' },
+        { if: { notFlag: 'debt_open' }, t: 'Moss guarda el bajo en la funda y no la abre en dos años.' },
         'Tú te quedas en la ciudad, porque el billete caduca a medianoche mientras lo miras. Vuelves a la panadería. Rita te da el delantal sin preguntar.',
         'Una noche, hacia las cuatro, la radio del horno pilla algo. Una mujer canta en islandés, ralentizada, con una batería debajo.',
         '—¿Sabes quién es? —pregunta la chica nueva.',
@@ -580,6 +612,17 @@ export default {
         '—No —dices—. Desconocida.',
       ],
     },
+  },
+
+  /* Para el cuaderno: quién sabe qué */
+  secrets: {
+    tape: { hid: 'Danny grabó la voz de Sunna en el Wick. Ella no lo sabe.', twist: 'Sunna sabe lo de la grabación. Danny no sabe que ella lo sabe.', out: 'La grabación del Wick ya no es un secreto.' },
+    ticket: { hid: 'En el bolso de Sunna hay un billete a casa. Danny no lo sabe.', out: 'Danny sabe lo del billete en el bolso de Sunna.' },
+    credits: { hid: 'Priya preguntó cómo se reparten las canciones. Nadie le contestó.', late: 'Priya pidió su nombre en sus propios acordes.', out: 'Las canciones se reparten entre cuatro.' },
+    letter: { hid: 'Danny vio la carta de Mánchester. Priya no sabe que la vio.', out: 'Priya rechazó Mánchester por el grupo.' },
+    debt: { hid: 'Moss le debe dinero a Carver. Sunna y Priya no lo saben.', out: 'Todo el grupo sabe lo de la deuda con Carver.', paid: 'La deuda con Carver está saldada.' },
+    card: { hid: 'Danny habló con Frances a solas. No se lo ha dicho a nadie.', out: 'Moss preguntó de qué hablaron Danny y Frances.' },
+    solo: { hid: 'Frances le ofreció a Sunna un contrato solo para ella. Los demás no lo saben.', out: 'El grupo sabe que hay un segundo contrato.', refused: 'Sunna rechazó el contrato solo para ella.' },
   },
 
   endings: {

@@ -5,9 +5,27 @@ import { DRUMS, HOLD, PARTS, REST, SCALES, STEPS, newSong } from './model.js'
 
 const HITS = { '.': 0, x: 1, X: 2, o: 3, r: 4 }
 const row = (s) => [...s.replace(/\s/g, '')].map((c) => HITS[c])
-const pick = (a) => a[Math.floor(Math.random() * a.length)]
-const chance = (p) => Math.random() < p
-const between = (a, b) => a + Math.random() * (b - a)
+let dice = Math.random
+/** Runs `fn` with dice that always fall the same way for the same words – so that
+    everybody gets the same track on the same day. */
+export function withSeed(words, fn) {
+  let h = 2166136261
+  for (const c of words) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  dice = () => {
+    h = (h + 0x6d2b79f5) | 0
+    let t = Math.imul(h ^ (h >>> 15), 1 | h)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  try {
+    return fn(pick)
+  } finally {
+    dice = Math.random
+  }
+}
+const pick = (a) => a[Math.floor(dice() * a.length)]
+const chance = (p) => dice() < p
+const between = (a, b) => a + dice() * (b - a)
 const silence = () => Array(STEPS).fill(REST)
 
 /* Bass figures and chord rhythms: numbers are scale steps above the chord's
@@ -151,6 +169,14 @@ export function makePart(song, part, pattern, root = rootOf(song, pattern)) {
   if (part === 'stab') return { stab: pick(g.stab).split(' ').map((c) => (c === 'x' ? root : c === '-' ? HOLD : REST)) }
   if (part === 'lead') return { lead: phrase(root, song, { busy: !['ambient', 'triphop'].includes(song.genre) && !quiet, low: 2 }) }
   if (part === 'vox') return { vox: phrase(root, song, { busy: false, low: 2, high: 8 }) }
+  if (part === 'smp') {
+    if (song.tracks.smp.sound !== 'slice') return { smp: phrase(root, song, { busy: false, low: 0, high: 7 }) }
+    // cut up like a break: the slices in order, then something jumps the queue
+    const out = silence()
+    const spots = pick([[0, 2, 4, 6, 8, 10, 12, 14], [0, 3, 6, 8, 11, 14], [0, 2, 3, 6, 8, 10, 11, 14], [0, 4, 6, 10, 12, 13, 14]])
+    spots.forEach((at, i) => (out[at] = chance(0.3) ? Math.floor(dice() * 10) : i % 10))
+    return { smp: out }
+  }
   const pad = silence()
   pad[0] = root
   for (let i = 1; i < STEPS; i++) pad[i] = HOLD
@@ -188,6 +214,9 @@ function shape(name) {
 /** The same shapes, laid over the track that is on the desk. */
 export const shapeOf = shape
 
+/** One track a day, the same for everyone who opens the book on that date. */
+export const makeDaily = (day, title) => withSeed(`white-label ${day}`, (choose) => makeSong(choose(Object.keys(G)), 'medium', title))
+
 /** A finished track in one tap: four related patterns and an arrangement. */
 export function makeSong(genre, length = 'short', title = '') {
   const g = G[genre] ?? G.house
@@ -197,10 +226,10 @@ export function makeSong(genre, length = 'short', title = '') {
   if (tracks.bass.sound === 'acid') Object.assign(tracks.bass, { cut: between(0.28, 0.4), res: between(0.65, 0.88), echo: 0.15 })
   const song = newSong({
     title, genre, bpm: Math.round(between(...g.bpm)), swing: Math.round(between(...g.swing) * 100) / 100,
-    key: Math.floor(Math.random() * 12), scale: pick(g.scales), kit: pick(g.kits), pump: g.pump, tracks, ...shape(length),
+    key: Math.floor(dice() * 12), scale: pick(g.scales), kit: pick(g.kits), pump: g.pump, tracks, ...shape(length),
   })
   const roots = pick(g.roots)
-  song.patterns.forEach((p, i) => PARTS.forEach((part) => Object.assign(p, makePart(song, part.id, i, roots[i]))))
+  song.patterns.forEach((p, i) => PARTS.forEach((part) => part.id !== 'smp' && Object.assign(p, makePart(song, part.id, i, roots[i]))))
   // the answer keeps the question's groove: B borrows A's drums and bass figure half the time
   if (chance(0.6)) for (const t of ['kick', 'hat', 'ohat', 'snare', 'clap']) song.patterns[1][t] = [...song.patterns[0][t]]
   return song

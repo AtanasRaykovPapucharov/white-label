@@ -12,8 +12,16 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-      <!-- Game Book Hub: официалният адрес е https://gamebookhub.com/whitelabel/ -->
+    <!-- Game Book Hub: официалният адрес е https://gamebookhub.com/whitelabel/ -->
     <link rel="canonical" href="https://gamebookhub.com/whitelabel/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Game Book Hub" />
+    <meta property="og:title" content="Бял етикет" />
+    <meta property="og:description" content="Книга-игра и студио за електронна музика. Лондон, 1993–1995." />
+    <meta property="og:locale" content="bg_BG" />
+    <meta property="og:locale:alternate" content="en_GB" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:url" content="https://gamebookhub.com/whitelabel/" />
     <meta property="og:image" content="https://gamebookhub.com/og/white-label.jpg" />
     <script>
@@ -45,10 +53,32 @@
         } catch (e) {}
       })()
     </script>
+    <script>
+      // …/story, …/studio и …/crate (vercel.json ги отдава с тази страница) → екранът им, и под пътя на хъба
+      ;(function () {
+        var m = location.pathname.match(/\/(story|studio|crate)\/?$/)
+        if (!m) return
+        var base = location.pathname.slice(0, m.index + 1)
+        history.replaceState(null, '', base + location.search + '#/' + m[1])
+      })()
+    </script>
     <!-- Game Book Hub: бутонът с логото на хъба (<gbh-hub-link>) -->
     <script src="https://gamebookhub.com/embed/hub-link.js" defer></script>
+    <style>
+      /* докато книгата се зарежда: плочата вече се върти */
+      #splash { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #ff9b21; transition: opacity 0.25s; }
+      #splash svg { width: min(46vw, 220px); animation: splash 1.8s linear infinite; }
+      #splash.dark { background: #1a1038; }
+      @keyframes splash { to { transform: rotate(1turn); } }
+      @media (prefers-reduced-motion: reduce) { #splash svg { animation: none; } }
+    </style>
   </head>
   <body>
+    <div id="splash" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#1a1038" stroke="#3a2170" /><circle cx="32" cy="32" r="23" fill="none" stroke="#5b2be0" stroke-width="1.5" /><circle cx="32" cy="32" r="14" fill="#fff" /><path d="M32 18a14 14 0 0 1 0 28z" fill="#ff9b21" /><circle cx="32" cy="32" r="2.6" fill="#1a1038" /></svg></div>
+    <script>
+      try { if (JSON.parse(localStorage.getItem('white-label:settings')).dark) document.getElementById('splash').className = 'dark' } catch (e) {}
+    </script>
+    <noscript>Книгата има нужда от JavaScript. This book needs JavaScript. Este libro necesita JavaScript.</noscript>
     <!-- quasar:entry-point -->
   </body>
 </html>

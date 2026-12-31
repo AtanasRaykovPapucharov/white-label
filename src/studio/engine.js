@@ -1,5 +1,6 @@
 /* The player. One AudioContext, one rig sounding at a time; starting something
    new fades the old one out. Songs are read live, so an edit is heard on the next step. */
+import { loadSample } from '@/services/samples'
 import { createRig, setDesk, playStep, playNote, playDrum, sweep, singNote, drumHit } from './sounds.js'
 import { STEPS, isCut, songSeconds } from './model.js'
 
@@ -61,6 +62,7 @@ function tick() {
 /** @param opts { owner, mode: 'song'|'pattern', pattern: () => index, level, once, bar, tone, click } */
 export function play(song, { owner = 'studio', mode = 'song', pattern = () => 0, level = 1, once = false, bar = 0, tone = 0, click = false } = {}) {
   audio()
+  loadSample(song.sample)
   fadeOut(0.25)
   const rig = createRig(ctx, { level: 0 })
   rig.master.gain.setTargetAtTime(level, ctx.currentTime, owner === 'story' ? 0.6 : 0.01)
@@ -110,6 +112,8 @@ export function position() {
   for (const m of now.marks) if (m.t <= ctx.currentTime) at = m
   return at
 }
+/** Turns the music down under a voice, and back up. */
+export const duck = (on) => now && now.rig.master.gain.setTargetAtTime(now.level * (on ? 0.35 : 1), ctx.currentTime, 0.25)
 export const setSweep = (x) => now && sweep(now.rig, x)
 
 const bins = new Uint8Array(128)
@@ -186,6 +190,7 @@ export function scratch(speed) {
 
 /* ---------- export ---------- */
 export async function renderWav(song) {
+  await loadSample(song.sample)
   const rate = 44100
   const tail = 2.5
   const len = songSeconds(song) + tail

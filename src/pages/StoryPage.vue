@@ -10,7 +10,9 @@
     <article class="page paper" :key="game.save.scene + game.save.steps">
       <div class="chap">
         <span class="no display">{{ chapterNo(game.chapter.id, locale) }}</span>
-        <span><b>{{ chapterWords.title }}, {{ lowerFirst(chapterWords.when) }}</b><br />{{ t('story.you.' + game.pov) }}</span>
+        <span><b>{{ chapterWords.title }}<span class="when">, {{ lowerFirst(chapterWords.when) }}</span></b><br />{{ t('story.you.' + game.pov) }}</span>
+        <button class="icon-btn" type="button" :aria-label="t('notebook.title')" @click="notebook = true"><q-icon name="history_edu" /></button>
+        <button v-if="canSpeak" class="icon-btn" type="button" :aria-label="t('story.aloud')" :aria-pressed="aloud" :class="{ lit: aloud }" @click="toggleAloud"><q-icon name="record_voice_over" /></button>
         <button class="icon-btn" type="button" :aria-label="t('settings.sound')" :aria-pressed="settings.sound" @click="settings.set({ sound: !settings.sound })"><q-icon :name="settings.sound ? 'volume_up' : 'volume_off'" /></button>
       </div>
 
@@ -18,7 +20,7 @@
       <TrackBar v-if="game.scene.track" :song="gigSong" :mine="!!studio.bandTrack" class="gap" />
 
       <div class="prose">
-        <RichText v-for="(p, i) in game.paragraphs" :key="i" :text="p" :terms="game.content.terms" :band="game.save.band" />
+        <RichText v-for="(p, i) in game.paragraphs" :key="i" :text="p" :terms="game.content.terms" :band="game.save.band" :class="{ heard: spoken === i + 1 }" />
       </div>
 
       <!-- the reader names the band -->
@@ -49,7 +51,7 @@
         <h2 class="what">{{ t('story.choose') }}</h2>
         <ul class="choices">
           <li v-for="c in game.choices" :key="c.id">
-            <button v-if="c.open" type="button" class="choice" @click="game.choose(c.id)"><i class="spindle" aria-hidden="true" /><span>{{ game.text.choices[c.id] }}</span></button>
+            <button v-if="c.open" type="button" class="choice" @click="game.choose(c.id)"><i class="spindle" aria-hidden="true" /><span>{{ game.text.choices[c.id] }}<small v-if="game.readings && game.taken(game.save.scene, c.id)"><q-icon name="check" size="18px" />{{ t('story.taken') }}</small></span></button>
             <div v-else class="choice shut"><q-icon name="lock" size="22px" /><span>{{ game.text.choices[c.id] }}<small>{{ game.text.locked[c.id] }}</small></span></div>
           </li>
         </ul>
@@ -57,6 +59,7 @@
 
       <EndingPanel v-if="game.scene.ending" />
     </article>
+    <NotebookDialog v-model="notebook" />
   </div>
   <p v-else class="wait">{{ t('story.loading') }}</p>
 </template>
@@ -64,15 +67,18 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useQuasar } from 'quasar'
 import { useGame } from '@/stores/game'
 import { useStudio } from '@/stores/studio'
 import { useSettings } from '@/stores/settings'
 import { PRESETS } from '@/studio/presets'
-import { audio, play, stopFor } from '@/studio/engine'
+import { audio, duck, play, stopFor } from '@/studio/engine'
+import { canSpeak, hush, plain, readAloud, spoken } from '@/services/speech'
 import { chapterNo } from '@/services/labels'
 import SceneArt from '@/components/art/SceneArt.vue'
 import FaderStrip from '@/components/game/FaderStrip.vue'
 import RichText from '@/components/game/RichText.vue'
+import NotebookDialog from '@/components/game/NotebookDialog.vue'
 import TrackBar from '@/components/game/TrackBar.vue'
 import ChapterCard from '@/components/game/ChapterCard.vue'
 import EndingPanel from '@/components/game/EndingPanel.vue'
@@ -87,6 +93,7 @@ const heading = ref(null)
 const outcome = ref(null)
 const bandName = ref('')
 const busy = ref(false)
+const notebook = ref(false)
 const house = PRESETS.house()
 
 if (!game.save) game.begin()
@@ -117,6 +124,43 @@ function done(won) {
 }
 const chance = () => done(Math.random() < 0.3 + game.save.stats.sound * 0.06)
 
+/* ---------- reading aloud ----------
+   Once switched on it goes from page to page: the text, then the choices. */
+const $q = useQuasar()
+const aloud = ref(false)
+async function speak() {
+  if (!aloud.value || !game.text) return
+  const say = (p) => plain(p, game.save.band)
+  const page = game.save.result ? [game.text[game.save.result]] : [game.text.title + '.', ...game.paragraphs]
+  const ways = game.save.result || game.scene.input ? [] : game.choices.filter((c) => c.open).map((c) => game.text.choices[c.id])
+  duck(true)
+  const heard = await readAloud([...page, ...ways].map(say), locale.value)
+  if (spoken.value < 0) duck(false)
+  if (heard !== null) return
+  aloud.value = false
+  $q.notify({ message: t('story.noVoice'), color: 'dark', timeout: 4000 })
+}
+function toggleAloud() {
+  aloud.value = !aloud.value
+  if (aloud.value) speak()
+  else {
+    hush()
+    duck(false)
+  }
+}
+watch(() => [game.save?.steps, game.save?.result, game.contentLocale].join(), () => {
+  hush()
+  nextTick(speak)
+})
+
+/* ---------- keys: 1–9 choose, → goes on ---------- */
+function key(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey || notebook.value || e.target.closest?.('input, textarea, [role=slider], .q-dialog, .q-menu, .play')) return
+  const n = Number(e.key)
+  if (n >= 1 && n <= 9) document.querySelectorAll('.choices button.choice')[n - 1]?.click()
+  else if (e.key === 'ArrowRight') document.querySelector('.page > .wide, .result .wide')?.click()
+}
+
 /* ---------- the music behind the words ---------- */
 let nowPlaying = ''
 function score() {
@@ -132,10 +176,13 @@ watch(() => [game.save?.scene, settings.sound, busy.value, gigSong.value.id], sc
 const wake = () => settings.sound && audio()
 onMounted(() => {
   window.addEventListener('pointerdown', wake, { once: true })
+  window.addEventListener('keydown', key)
   score()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', wake)
+  window.removeEventListener('keydown', key)
+  hush()
   stopFor('story', 0.8)
 })
 </script>
@@ -146,14 +193,19 @@ onBeforeUnmount(() => {
 .scene-art { height: 42svh; min-height: 250px; max-height: 420px; animation: ink 0.5s; }
 @keyframes ink { from { opacity: 0; } }
 .page { position: relative; padding: 20px 20px 40px; border-radius: 0; }
-.chap { display: flex; align-items: center; gap: 12px; line-height: 1.25; margin-bottom: 22px; > :nth-child(2) { flex: 1; } }
-.no { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--side); color: #1a1038; font-size: 1.1rem; flex: none; }
+.chap { display: flex; align-items: center; gap: 4px 2px; line-height: 1.25; margin-bottom: 22px; > :nth-child(2) { flex: 1; } }
+@media (max-width: 480px) { .when { display: none; } }
+.no { margin-right: 10px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--side); color: #1a1038; font-size: 1.1rem; flex: none; }
 h1 { font-size: clamp(1.9rem, 7.6vw, 3.1rem); outline: none !important; margin-bottom: 18px; overflow-wrap: break-word; }
 .gap { margin-bottom: 20px; }
 .prose { font-family: var(--prose); font-size: var(--prose-size); line-height: 1.62; hanging-punctuation: first; }
 div.prose > :deep(p + p) { margin-top: 0.85em; }
 .page > .btn, .page > h2, .choices { margin-top: 28px; }
 .what { font: 800 1.125rem var(--ui); }
+.heard { background: color-mix(in srgb, var(--side) 34%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--side) 34%, transparent); }
+.lit { background: var(--side); color: #1a1038; }
+.choice small { display: flex; align-items: center; gap: 4px; font-size: 1rem; font-weight: 500; color: var(--text-2); }
+button.choice:hover small { color: inherit; }
 .choices { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 10px; }
 .choice { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 12px 16px; border: 2px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--text); text-align: left; font-size: 1.125rem; font-weight: 600; line-height: 1.32; cursor: pointer; transition: background-color 0.12s, transform 0.08s; }
 .spindle { flex: none; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle, var(--paper) 0 18%, var(--ink) 20% 24%, var(--side) 26% 52%, var(--ink) 54%); .body--dark & { background: radial-gradient(circle, var(--ink) 0 18%, var(--side) 20%); } }

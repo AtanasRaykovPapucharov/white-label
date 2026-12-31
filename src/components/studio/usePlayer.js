@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { onBar, onChange, play, position, setClick, setFx, setSweep, stopFor } from '@/studio/engine'
 import { MAX_BARS, PARTS } from '@/studio/model'
 import { useStudio } from '@/stores/studio'
@@ -19,6 +19,8 @@ export function usePlayer() {
   const off = onChange((s) => {
     playing.value = s.owner === 'studio'
     if (!playing.value) keep()
+    cancelAnimationFrame(raf)
+    frame()
   })
   function start(from = 0) {
     play(studio.song, { owner: 'studio', mode: mode.value, pattern: () => studio.pattern, bar: from, tone: sweep.value })
@@ -70,16 +72,16 @@ export function usePlayer() {
     if (keep()) start()
   }
 
+  /* runs only while something sounds: an idle studio should not warm the phone */
   function frame() {
     const p = playing.value ? position() : null
     step.value = p ? p.step : -1
     heard.value = p ? p.pattern : -1
     bar.value = p && mode.value === 'song' ? p.bar : -1
-    raf = requestAnimationFrame(frame)
+    if (playing.value) raf = requestAnimationFrame(frame)
   }
   // the playhead over the pattern on screen, and only while that one is heard
   const here = computed(() => (heard.value === studio.pattern ? step.value : -1))
-  onMounted(() => (raf = requestAnimationFrame(frame)))
   onBeforeUnmount(() => {
     cancelAnimationFrame(raf)
     keep()

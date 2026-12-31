@@ -1,12 +1,11 @@
 import { defineBoot } from '#q-app'
-import '@fontsource/dela-gothic-one/cyrillic-400.css'
-import '@fontsource/dela-gothic-one/latin-ext-400.css'
-import '@fontsource/dela-gothic-one/latin-400.css'
-import '@fontsource-variable/literata/wght.css'
-import '@fontsource-variable/literata/wght-italic.css'
-import '@fontsource-variable/sofia-sans/wght.css'
 import { useSettings } from '@/stores/settings'
+import { ICONS } from '@/icons'
 
-export default defineBoot(({ store }) => {
+export default defineBoot(({ app, store }) => {
+  app.config.globalProperties.$q.iconMapFn = (name) => {
+    if (ICONS[name]) return { icon: ICONS[name] }
+    if (import.meta.env.DEV && /^[a-z_0-9]+$/.test(name)) console.warn(`Icon "${name}" is not in src/icons.js`)
+  }
   useSettings(store).apply()
 })

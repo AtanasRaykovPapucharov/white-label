@@ -1,5 +1,5 @@
 <template>
-  <div class="steps">
+  <div v-now="now" class="steps">
     <div class="tools">
       <PatternDots class="grow" :heard="heard" @pick="studio.pattern = $event" />
       <button type="button" class="chip">{{ t('studio.copyTo') }}<q-icon name="expand_more" size="20px" />
@@ -15,9 +15,9 @@
         <button type="button" class="ms" :aria-label="`${t('studio.mute')}: ${t('studio.tracks.' + tr.id)}`" :aria-pressed="studio.song.tracks[tr.id].mute" @click="studio.setTrack(tr.id, { mute: !studio.song.tracks[tr.id].mute })"><q-icon :name="studio.song.tracks[tr.id].mute ? 'volume_off' : 'volume_up'" size="20px" /></button>
         <div class="cells">
           <template v-if="tr.type === 'drum'">
-            <button v-for="(v, i) in studio.steps[tr.id]" :key="i" type="button" class="cell" :class="['h' + v, { now: step === i, q: i % 8 < 4 }]" :data-track="tr.id" :data-step="i" :aria-label="t('studio.step', { track: t('studio.tracks.' + tr.id), n: i + 1 })" :aria-pressed="v > 0" @keydown.enter.space.prevent="tapDrum(tr.id, i)" />
+            <button v-for="(v, i) in studio.steps[tr.id]" :key="i" type="button" class="cell" :class="['h' + v, { q: i % 8 < 4 }]" :data-i="i" :data-track="tr.id" :data-step="i" :aria-label="t('studio.step', { track: t('studio.tracks.' + tr.id), n: i + 1 })" :aria-pressed="v > 0" @keydown.enter.space.prevent="tapDrum(tr.id, i)" />
           </template>
-          <button v-for="(v, i) in tr.type === 'note' ? studio.steps[tr.id] : []" :key="'n' + i" type="button" tabindex="-1" class="cell mini" :class="{ now: step === i, q: i % 8 < 4 }" :aria-label="t('studio.tracks.' + tr.id)" @click="studio.track = tr.id"><i v-if="own[tr.id][i] >= 0" :style="{ bottom: 6 + own[tr.id][i] * 8.4 + '%', left: v === HOLD ? '-4px' : '3px' }" /></button>
+          <button v-for="(v, i) in tr.type === 'note' ? studio.steps[tr.id] : []" :key="'n' + i" type="button" tabindex="-1" class="cell mini" :class="{ q: i % 8 < 4 }" :data-i="i" :aria-label="t('studio.tracks.' + tr.id)" @click="studio.track = tr.id"><i v-if="own[tr.id][i] >= 0" :style="{ bottom: 6 + own[tr.id][i] * 8.4 + '%', left: v === HOLD ? '-4px' : '3px' }" /></button>
         </div>
       </div>
     </div>
@@ -37,7 +37,7 @@
           <button v-for="k in ['hit', 'accent', 'ghost', 'roll']" :key="k" type="button" class="tool" :aria-pressed="tool === HIT[k]" @click="tool = HIT[k]"><i :class="'h' + HIT[k]" />{{ t('studio.tools.' + k) }}</button>
         </div>
         <div v-if="!wide && cur.type === 'drum'" class="pads" @pointerdown="paintStart" @pointermove="paintMove" @click="virtualClick">
-          <button v-for="(v, i) in studio.steps[cur.id]" :key="i" type="button" class="cell pad" :class="['h' + v, { now: step === i, q: i % 8 < 4 }]" :data-track="cur.id" :data-step="i" :aria-label="t('studio.step', { track: t('studio.tracks.' + cur.id), n: i + 1 })" :aria-pressed="v > 0" @keydown.enter.space.prevent="tapDrum(cur.id, i)">{{ i % 4 === 0 ? i / 4 + 1 : '' }}</button>
+          <button v-for="(v, i) in studio.steps[cur.id]" :key="i" type="button" class="cell pad" :class="['h' + v, { q: i % 8 < 4 }]" :data-i="i" :data-track="cur.id" :data-step="i" :aria-label="t('studio.step', { track: t('studio.tracks.' + cur.id), n: i + 1 })" :aria-pressed="v > 0" @keydown.enter.space.prevent="tapDrum(cur.id, i)">{{ i % 4 === 0 ? i / 4 + 1 : '' }}</button>
         </div>
 
         <template v-if="cur.type === 'note'">
@@ -47,7 +47,7 @@
           <div class="roll" :class="{ wide }" @pointerdown="paintStart" @pointermove="paintMove" @click="virtualClick">
             <div v-for="r in rows" :key="r.n" class="roll-row" :class="{ root: r.root }">
               <button type="button" class="key" tabindex="-1" @click="preview(studio.song, cur.id, r.n, false)">{{ r.name }}</button>
-              <button v-for="i in cols" :key="i" type="button" class="cell note" :class="{ set: studio.steps[cur.id][i] === r.n, held: studio.steps[cur.id][i] === HOLD && own[cur.id][i] === r.n, now: step === i, q: i % 8 < 4 }" :data-track="cur.id" :data-step="i" :data-note="r.n" :aria-label="t('studio.noteStep', { note: r.name, n: i + 1 })" :aria-pressed="studio.steps[cur.id][i] === r.n" @keydown.enter.space.prevent="tapNote(i, r.n)" />
+              <button v-for="i in cols" :key="i" type="button" class="cell note" :class="{ set: studio.steps[cur.id][i] === r.n, held: studio.steps[cur.id][i] === HOLD && own[cur.id][i] === r.n, q: i % 8 < 4 }" :data-i="i" :data-track="cur.id" :data-step="i" :data-note="r.n" :aria-label="t('studio.noteStep', { note: r.name, n: i + 1 })" :aria-pressed="studio.steps[cur.id][i] === r.n" @keydown.enter.space.prevent="tapNote(i, r.n)" />
             </div>
           </div>
         </template>
@@ -60,6 +60,7 @@
 
       <div class="params">
         <h2>{{ t('studio.tracks.' + cur.id) }}</h2>
+        <button v-if="cur.id === 'smp'" type="button" class="chip mic" @click="$emit('sample')"><q-icon name="mic" size="22px" />{{ t(studio.song.sample ? 'studio.smp.change' : 'studio.smp.add') }}</button>
         <div v-if="cur.sounds" class="seg fill" role="group" :aria-label="t('studio.knobs.sound')">
           <button v-for="s in cur.sounds" :key="s" type="button" :aria-pressed="mix.sound === s" @click="setSound(s)">{{ t('studio.sounds.' + s) }}</button>
         </div>
@@ -79,12 +80,14 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuasar } from 'quasar'
 import { useStudio } from '@/stores/studio'
-import { HIT, HOLD, KITS, NOTES, PATTERNS, ROWS, SCALES, TRACK, TRACKS, midiOf, noteName, owners } from '@/studio/model'
+import { HIT, HOLD, KITS, NOTES, PATTERNS, ROWS, SCALES, TRACK, TRACKS, owners, rowName } from '@/studio/model'
 import { preview } from '@/studio/engine'
+import { vNow } from '@/services/playhead'
 import KnobRow from './KnobRow.vue'
 import PatternDots from './PatternDots.vue'
 
-defineProps({ step: { type: Number, default: -1 }, heard: { type: Number, default: -1 } })
+defineProps({ now: { type: Object, required: true }, heard: { type: Number, default: -1 } })
+defineEmits(['sample'])
 const { t } = useI18n()
 const $q = useQuasar()
 const studio = useStudio()
@@ -103,7 +106,7 @@ const audible = (id) => {
 }
 const cols = computed(() => (wide.value ? 16 : 8) === 16 ? [...Array(16).keys()] : [...Array(8).keys()].map((i) => i + half.value * 8))
 const rows = computed(() =>
-  Array.from({ length: ROWS }, (_, i) => ROWS - 1 - i).map((n) => ({ n, name: noteName(midiOf(studio.song, studio.track, n)), root: n % SCALES[studio.song.scale].length === 0 })),
+  Array.from({ length: ROWS }, (_, i) => ROWS - 1 - i).map((n) => ({ n, name: rowName(studio.song, studio.track, n), root: n % SCALES[studio.song.scale].length === 0 })),
 )
 const knobs = computed(() => {
   const all = [{ id: 'vol' }, { id: 'cut' }]
@@ -221,7 +224,6 @@ onBeforeUnmount(() => {
 .cell.h2 { background: var(--c); box-shadow: inset 0 0 0 4px #fff; }
 .cell.h3 { background: linear-gradient(to top, var(--c) 34%, #35246a 34%); }
 .cell.h4 { background: linear-gradient(90deg, var(--c) 44%, #1a1038 44% 56%, var(--c) 56%); }
-.cell.now::after { content: ''; position: absolute; inset: 0; border-radius: 3px; background: #fff; opacity: 0.3; pointer-events: none; }
 .cell:focus-visible { z-index: 2; }
 
 /* desktop overview */
@@ -264,6 +266,7 @@ onBeforeUnmount(() => {
 .root .note:not(.set) { background: #3e2c78; &.q { background: #513c92; } }
 .wide .note { height: 26px; }
 
+.mic { width: 100%; justify-content: center; margin-bottom: 10px; border-color: #ff6f9f; }
 .params h2 { font: 800 1.35rem var(--ui); margin-bottom: 12px; }
 .fill { display: flex; border-color: #7a68b4; background: none; color: #fff; button { flex: 1; min-height: 46px; padding: 4px 6px; } button + button { border-color: #7a68b4; } button[aria-pressed='true'] { background: var(--c) !important; color: #1a1038 !important; } }
 .knobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px 22px; margin-top: 18px; }

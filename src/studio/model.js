@@ -19,6 +19,7 @@ export const TRACKS = [
   { id: 'lead', type: 'note', color: '#4fd2c2', sounds: ['bleep', 'saw', 'bell', 'whistle'] },
   { id: 'vox', type: 'note', color: '#9cc4ff', sounds: ['ah', 'oo', 'eh'] },
   { id: 'pad', type: 'note', color: '#c3b4ff', chord: true, sounds: ['strings', 'glass', 'choir', 'warm'] },
+  { id: 'smp', type: 'note', color: '#ffffff', sounds: ['pitch', 'slice', 'rev'] }, // the reader's own recording
 ]
 export const TRACK = Object.fromEntries(TRACKS.map((t) => [t.id, t]))
 export const DRUMS = TRACKS.filter((t) => t.type === 'drum')
@@ -29,8 +30,10 @@ export const KITS = ['club', 'break', 'dust', 'deep']
    arrangement switch these on and off. The order is the bit order in `cuts`. */
 export const PARTS = [
   { id: 'beat', tracks: ['kick', 'snare', 'clap', 'hat', 'ohat', 'perc', 'fx'], color: '#ff9b21' },
-  ...['bass', 'stab', 'lead', 'vox', 'pad'].map((id) => ({ id, tracks: [id], color: TRACK[id].color })),
+  ...['bass', 'stab', 'lead', 'vox', 'pad', 'smp'].map((id) => ({ id, tracks: [id], color: TRACK[id].color })),
 ]
+/** The parts to put on screen: a recording has a place there once there is one. */
+export const partsOf = (song) => PARTS.filter((p) => p.id !== 'smp' || song.sample)
 /** Is this track silenced by a bar's mask? */
 export const isCut = (mask, trackId) => PARTS.some((p, i) => mask & (1 << i) && p.tracks.includes(trackId))
 
@@ -50,7 +53,7 @@ export const SCALES = {
 }
 export const KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
 
-const BASE_OCT = { bass: 36, stab: 60, lead: 72, vox: 60, pad: 48 }
+const BASE_OCT = { bass: 36, stab: 60, lead: 72, vox: 60, pad: 48, smp: 60 }
 
 export function midiOf(song, trackId, degree) {
   const scale = SCALES[song.scale] ?? SCALES.minor
@@ -65,10 +68,12 @@ export function chordOf(song, trackId, degree) {
   const thirds = song.scale === 'penta' ? [0, 1, 3] : trackId === 'pad' ? [0, 2, 4, 6] : [0, 2, 4]
   return thirds.map((n) => midiOf(song, trackId, degree + n))
 }
+/** What the row of a note is called: a pitch, or the number of a slice. */
+export const rowName = (song, trackId, n) => (trackId === 'smp' && song.tracks.smp.sound === 'slice' ? String(n + 1) : noteName(midiOf(song, trackId, n)))
 export const noteName = (midi) => KEYS[midi % 12] + (Math.floor(midi / 12) - 1)
 export const hz = (midi) => 440 * 2 ** ((midi - 69) / 12)
 
-const uid = () => Math.random().toString(36).slice(2, 10)
+export const uid = () => Math.random().toString(36).slice(2, 10)
 
 export const emptyPattern = () =>
   Object.fromEntries(TRACKS.map((t) => [t.id, Array(STEPS).fill(t.type === 'drum' ? 0 : -1)]))
@@ -81,6 +86,7 @@ const DEFAULT_MIX = {
   lead: { vol: 0.42, cut: 0.75, gate: 0.8, echo: 0.4, space: 0.25 },
   vox: { vol: 0.6, cut: 0.85, gate: 3, echo: 0.3, space: 0.5 },
   pad: { vol: 0.4, cut: 0.5, gate: 14, echo: 0.05, space: 0.55 },
+  smp: { vol: 0.75, cut: 1, gate: 4, echo: 0.2, space: 0.2 },
 }
 
 export function newSong(over = {}) {
@@ -95,6 +101,8 @@ export function newSong(over = {}) {
     }
   return {
     v: 1, id: uid(), title: '', bpm: 124, swing: 0, key: 8, scale: 'minor', kit: 'club', pump: 0.35, genre: 'house',
+    sample: null, // the id of a recording kept in this browser (services/samples.js)
+    cover: null, // { art, tint } – see studio/cover.js
     ...over,
     tracks,
     patterns: PATTERNS.map((_, i) => ({ ...emptyPattern(), ...over.patterns?.[i] })),
@@ -144,6 +152,8 @@ export function cleanSong(raw) {
     key: Math.round(num(raw.key, 0, 11, 0)), scale: SCALES[raw.scale] ? raw.scale : 'minor',
     kit: KITS.includes(raw.kit) ? raw.kit : 'club', pump: num(raw.pump, 0, 1, 0.35),
     genre: GENRE_IDS.includes(raw.genre) ? raw.genre : 'house',
+    sample: typeof raw.sample === 'string' && /^[a-z0-9]{4,20}$/.test(raw.sample) ? raw.sample : null,
+    cover: raw.cover && /^[a-z_]{2,20}$/.test(raw.cover.art) ? { art: raw.cover.art, tint: Math.round(num(raw.cover.tint, 0, 5, 0)) } : null,
     tracks, patterns, chain: chain.length ? chain : [0],
     cuts: (chain.length ? chain : [0]).map((_, i) => Math.round(num(raw.cuts?.[i], 0, 2 ** PARTS.length - 1, 0))),
   }
@@ -177,7 +187,7 @@ const through = async (bytes, stream) => new Uint8Array(await new Response(new B
 
 /** "z…" is deflated, about a tenth of the size; older browsers write plain text. */
 export async function encodeSong(song) {
-  const bytes = new TextEncoder().encode(JSON.stringify({ ...song, id: undefined }))
+  const bytes = new TextEncoder().encode(JSON.stringify({ ...song, id: undefined, sample: undefined }) /* a recording stays with whoever made it */)
   return typeof CompressionStream === 'undefined' ? toText(bytes) : 'z' + toText(await through(bytes, new CompressionStream('deflate-raw')))
 }
 /** Takes a code or a whole link with ?t=code in it. */

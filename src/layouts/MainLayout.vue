@@ -1,8 +1,8 @@
 <template>
   <div class="app" :class="route.name" :data-side="side">
     <header class="top">
-      <gbh-hub-link></gbh-hub-link>
-      <router-link to="/" class="brand">
+      <gbh-hub-link :lang="settings.locale === 'bg' ? 'bg' : 'en'"></gbh-hub-link>
+      <router-link to="/" class="brand" :aria-label="t('title')">
         <img :src="record" alt="" width="34" height="34" />
         <span class="display">{{ t('title') }}</span>
       </router-link>
@@ -17,6 +17,7 @@
       <button class="icon-btn" type="button" :aria-label="t('settings.title')" @click="open = true"><q-icon name="tune" /></button>
     </header>
     <main><router-view /></main>
+    <TapeBar v-if="tape.id && (route.name === 'home' || route.name === 'crate')" />
     <SettingsDialog v-model="open" />
   </div>
 </template>
@@ -28,14 +29,17 @@ import { useI18n } from 'vue-i18n'
 import { LOCALES } from '@/boot/i18n'
 import { useSettings } from '@/stores/settings'
 import { useGame } from '@/stores/game'
+import { useTape } from '@/stores/tape'
 import { homeSide } from '@/services/side'
 import record from '@/assets/record.svg'
+import TapeBar from '@/components/TapeBar.vue'
 import SettingsDialog from '@/components/SettingsDialog.vue'
 
 const { t } = useI18n()
 const route = useRoute()
 const settings = useSettings()
 const game = useGame()
+const tape = useTape()
 const open = ref(false)
 const nav = [
   { name: 'home', icon: 'album' },
@@ -63,6 +67,7 @@ watchEffect(() => {
 .lang button[aria-pressed='true'] { opacity: 1; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .tabs a { color: inherit; text-decoration: none; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 
+@media (min-width: 900px) and (max-width: 1080px) { .top:has(gbh-hub-link:defined) .brand span { display: none; } }
 @media (min-width: 900px) {
   .top { padding: 14px 32px; position: sticky; top: 0; z-index: 30; height: 72px; background: var(--ground); transition: background-color 0.45s; }
   .tabs { display: flex; gap: 4px; margin-right: 18px; }
@@ -86,5 +91,7 @@ watchEffect(() => {
   .tabs a:focus-visible { outline-offset: -4px; }
 }
 @media (max-width: 420px) { .top { padding-inline: 14px 8px; gap: 2px; } .brand { font-size: 0.95rem; gap: 8px; } .lang button { min-width: 36px; padding: 0 4px; } }
+@media (max-width: 440px) { .top:has(gbh-hub-link:defined) .brand span { display: none; } }
 @media (max-width: 350px) { .brand span { display: none; } }
+gbh-hub-link { flex: none; }
 </style>

@@ -3,8 +3,8 @@ import { writeServiceWorker } from './scripts/offline.mjs'
 
 export default defineConfig((ctx) => ({
   boot: ['gbh', 'i18n', 'head', 'offline'], // 'gbh' първи: прогресът от облака на хъба идва преди store-овете
-  css: ['app.scss'],
-  extras: ['material-icons'],
+  css: ['fonts.scss', 'app.scss'],
+  extras: [], // icons: src/icons.js, letters: src/css/fonts.scss
 
   build: {
     // <gbh-hub-link> е custom element от gamebookhub.com/embed/hub-link.js
@@ -32,7 +32,7 @@ export default defineConfig((ctx) => ({
   devServer: { open: true },
 
   framework: {
-    iconSet: 'material-icons',
+    iconSet: 'svg-material-icons',
     lang: 'bg', // switched at run time by the settings store
     config: { notify: { position: 'top', timeout: 2200 } },
     plugins: ['Dialog', 'Notify', 'Lang'],

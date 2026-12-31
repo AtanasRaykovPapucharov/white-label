@@ -7,10 +7,10 @@
       </div>
 
       <ul class="parts">
-        <li v-for="p in PARTS" :key="p.id" :class="{ off: !studio.partOn(p) }" :style="{ '--c': p.color }">
+        <li v-for="p in partsOf(studio.song)" :key="p.id" :class="{ off: !studio.partOn(p) }" :style="{ '--c': p.color }">
           <button type="button" class="tog" :aria-pressed="studio.partOn(p)" @click="tap(p)">
             <b>{{ t('studio.parts.' + p.id) }}</b>
-            <PartLane :part="p" :pattern="studio.steps" :step="player.here.value" />
+            <PartLane :part="p" :pattern="studio.steps" :now="player.here" />
           </button>
           <button type="button" class="snd" :aria-label="`${sound(p)}: ${t('studio.jam.nextSound')}, ${t('studio.parts.' + p.id)}`" @click="studio.nextSound(p)">{{ sound(p) }}</button>
           <button type="button" class="dice" :aria-label="`${t('studio.jam.idea')}: ${t('studio.parts.' + p.id)}`" @click="idea(p)"><q-icon name="casino" size="28px" :class="{ roll: rolled === p.id }" /></button>
@@ -31,6 +31,7 @@
       <label class="sweep"><span>{{ t('studio.knobs.sweep') }}</span>
         <q-slider class="tint" :style="{ '--tint': '#ff9b21' }" :model-value="player.sweep.value" :min="-1" :max="1" :step="0.01" track-size="10px" thumb-size="34px" :aria-label="t('studio.knobs.sweep')" @update:model-value="player.setFilter" @change="player.setFilter(0)" />
       </label>
+      <button type="button" class="voice" @click="$emit('sample')"><q-icon name="mic" size="26px" /><span><b>{{ t(studio.song.sample ? 'studio.smp.change' : 'studio.smp.add') }}</b>{{ t('studio.smp.short') }}</span></button>
       <p class="hint">{{ t('studio.jam.hint') }}</p>
     </div>
   </div>
@@ -40,14 +41,14 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStudio } from '@/stores/studio'
-import { PARTS } from '@/studio/model'
+import { partsOf } from '@/studio/model'
 import { audio, setFx } from '@/studio/engine'
 import { buzz } from '@/services/touch'
 import PartLane from './PartLane.vue'
 import PatternDots from './PatternDots.vue'
 
 const props = defineProps({ player: { type: Object, required: true } })
-defineEmits(['make'])
+defineEmits(['make', 'sample'])
 const { t } = useI18n()
 const studio = useStudio()
 const held = ref(null)
@@ -116,6 +117,7 @@ onBeforeUnmount(release)
 .rec.on { background: #ff4f8b; border-color: #ff4f8b; color: #1a1038; i { background: #1a1038; border-radius: 2px; } }
 .fx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; button { min-height: 62px; border: 2px solid #7a68b4; border-radius: 4px; background: #281a52; color: #fff; font-weight: 700; cursor: pointer; touch-action: none; user-select: none; -webkit-touch-callout: none; line-height: 1.15; padding: 4px; } .held { background: #ffe05e; border-color: #ffe05e; color: #1a1038; } }
 .sweep { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 22px; margin-top: 10px; font-weight: 700; min-height: 48px; .q-slider { padding-right: 17px; box-sizing: border-box; } }
+.voice { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 12px; padding: 10px 14px; border: 0; border-radius: 4px; background: #fff; color: #1a1038; text-align: left; line-height: 1.3; cursor: pointer; b { display: block; } }
 .hint { color: #c9bff0; line-height: 1.45; margin-top: 8px; }
 @media (max-width: 899px) {
   .jam { gap: 10px; }

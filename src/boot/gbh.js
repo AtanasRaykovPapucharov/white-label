@@ -4,8 +4,11 @@
 import { defineBoot } from '#q-app'
 import { gbh } from '../gbh.js'
 import { reportSavedEndings } from '../hub.js'
+import { freeze } from '../services/storage.js'
 
 const GBH_API = 'https://cnuswftyjhnbghkxkqup.supabase.co/functions/v1/gbh-api'
+// С обхват, но без интернет (автобус, тунел) облакът може да мълчи до 11 секунди. Толкова не чакаме.
+const PATIENCE_MS = 3500
 
 export default defineBoot(async ({ router }) => {
   // токените от хъба не трябва да остават в адреса
@@ -18,12 +21,21 @@ export default defineBoot(async ({ router }) => {
     }
   })
 
-  try {
+  let started = false
+  // По-нов прогрес от друго устройство, дошъл след като книгата вече е тръгнала: това, което
+  // е в паметта, е старото. Спираме да записваме, за да не го качим върху новото, и презареждаме.
+  gbh.on('change', (e) => {
+    if (!started || e.reason !== 'restored') return
+    freeze()
+    location.reload()
+  })
+
+  const connect = (async () => {
     await gbh.init({ book: 'white-label', apiUrl: GBH_API })
-    // всичко с „white-label:“ отпред е прогресът; white-label:settings (език, тема…) е за устройството
-    await gbh.syncStorage({ prefix: 'white-label:', exclude: ['white-label:settings'] })
+    // всичко с „white-label:“ отпред е прогресът; настройките (език, тема…) и последният екран са за устройството
+    await gbh.syncStorage({ prefix: 'white-label:', exclude: ['white-label:settings', 'white-label:studio-view'] })
     reportSavedEndings()
-  } catch (e) {
-    console.warn('[gbh]', e)
-  }
+  })().catch((e) => console.warn('[gbh]', e))
+  await Promise.race([connect, new Promise((go) => setTimeout(go, PATIENCE_MS))])
+  started = true
 })

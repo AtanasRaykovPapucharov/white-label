@@ -33,8 +33,10 @@ export default {
     found: 'Finales encontrados: {n} de {all}', newReading: 'Nueva lectura',
     newReadingHint: 'En la segunda lectura la primera escena tiene una opción que antes no estaba.',
     backTo: 'Volver al capítulo', toCrate: 'Ver el cajón', 
+    taken: 'Ya elegiste esto', aloud: 'Leer en voz alta', noVoice: 'Este dispositivo no tiene una voz en español para leer.',
     loading: 'La aguja busca el surco…',
   },
+  notebook: { title: 'Cuaderno', secrets: 'Quién sabe qué', noSecrets: 'De momento nadie le esconde nada a nadie.', soFar: 'Hasta ahora', empty: 'La historia acaba de empezar.' },
   stats: {
     title: 'Los cuatro faders',
     intro: 'Cada decisión los mueve. Al final deciden qué puertas de la novena planta están abiertas.',
@@ -56,9 +58,15 @@ export default {
   studio: {
     title: 'Estudio', untitled: 'Sin título', name: 'Nombre del tema',
     tabs: { jam: 'Jam', play: 'Toca', steps: 'Pasos', arrange: 'Orden', mix: 'Mezcla', lessons: 'Tareas' },
-    parts: { beat: 'Ritmo', bass: 'Bajo', stab: 'Acordes', lead: 'Melodía', vox: 'Voz', pad: 'Fondo' },
+    parts: { beat: 'Ritmo', bass: 'Bajo', stab: 'Acordes', lead: 'Melodía', vox: 'Voz', pad: 'Fondo', smp: 'Muestra' },
     patterns: 'Patrones', bar: 'Compás {n}', playFrom: 'Tocar desde aquí', copyBar: 'Repetir', tapTempo: 'Marca el tempo',
     holdHint: 'Toca para poner una nota. Arrastra a la derecha para alargarla.',
+    smp: {
+      title: 'Di algo', text: 'Una voz, una puerta, un autobús, lo que sea. Hasta {n} segundos. La grabación se queda solo en este dispositivo.',
+      short: 'Graba un sonido y tócalo como un instrumento', add: 'Añade tu sonido', change: 'Cambia tu sonido',
+      idle: 'Grabar', rec: 'Parar', work: 'Escuchándolo…', again: 'Grabar otra vez', use: 'Ponlo en el tema', from: 'Dónde empieza', file: 'Elegir un archivo de audio', drop: 'Quitar la grabación del tema',
+      denied: 'El navegador no permite usar el micrófono. Permítelo en los ajustes de la página o elige un archivo.', noMic: 'No encuentro ningún micrófono. Elige un archivo de audio.', silent: 'No se oyó nada. Prueba más cerca.', broken: 'Ese archivo no se abre. Prueba con otro.',
+    },
     jam: {
       make: 'Tema nuevo', nextSound: 'otro sonido', idea: 'Otra idea',
       recordShort: 'Grabar', record: 'Graba tu actuación', recording: 'Parar, compás {n}', kept: 'Actuación grabada: {n} compases en «Orden»',
@@ -67,6 +75,7 @@ export default {
       tasks: 'Seis lecciones cortas del grupo',
     },
     make: {
+      daily: 'El tema del día', dailyText: 'Hoy es el mismo para todos. ¿En qué se convertirá en tus manos?',
       title: 'Tema nuevo', ride: '¿Cuánto te queda de viaje?', short: 'Una parada', medium: 'Media línea', long: 'Hasta el final', bars: '{n} compases', mood: '¿Qué te apetece?',
       moods: { house: 'Bailar', acid: 'Llego tarde', jungle: 'Volar', triphop: 'Llueve', ambient: 'Echar una siesta', garage: 'Es viernes' },
       note: 'Recibes un tema terminado y lo haces tuyo. Con «Deshacer» vuelve el actual.',
@@ -75,10 +84,11 @@ export default {
       rec: 'Graba en {n}', stopRec: 'Parar grabación', click: 'Metrónomo', instrument: 'Instrumento',
       hintDrums: 'Activa la grabación y golpea. Cada golpe cae solo a tiempo.', hintNotes: 'Todas las notas encajan entre sí. Mantén una para alargarla.', keys: 'En el teclado: de A a ;',
     },
+    exportMidi: 'Descargar como MIDI', codeCopiedSample: 'Enlace copiado. Tu grabación se queda contigo.',
     shareAudio: 'Enviar como audio', shareReady: 'El audio está listo', shareNow: 'Enviar', opened: 'Abierto: «{title}»', copyFailed: 'El navegador no permitió copiar',
-    tracks: { kick: 'Bombo', snare: 'Caja', clap: 'Palmas', hat: 'Charles', ohat: 'Charles abierto', perc: 'Percusión', fx: 'Efectos', bass: 'Bajo', stab: 'Acordes', lead: 'Melodía', vox: 'Voz', pad: 'Fondo' },
-    short: { kick: 'Bombo', snare: 'Caja', clap: 'Palmas', hat: 'Charles', ohat: 'Ch. abierto', perc: 'Perc', fx: 'Efectos', bass: 'Bajo', stab: 'Acordes', lead: 'Melodía', vox: 'Voz', pad: 'Fondo' },
-    sounds: { acid: 'Acid', sub: 'Sub', reese: 'Reese', rave: 'Rave', organ: 'Órgano', piano: 'Piano', bleep: 'Bleep', saw: 'Sierra', bell: 'Campana', ah: 'A', oo: 'U', eh: 'E', strings: 'Cuerdas', glass: 'Cristal', choir: 'Coro', wub: 'Wub', pluck: 'Pulsado', whistle: 'Silbato', warm: 'Cálido', crash: 'Platillo', riser: 'Subida', siren: 'Sirena', zap: 'Láser' },
+    tracks: { kick: 'Bombo', snare: 'Caja', clap: 'Palmas', hat: 'Charles', ohat: 'Charles abierto', perc: 'Percusión', fx: 'Efectos', bass: 'Bajo', stab: 'Acordes', lead: 'Melodía', vox: 'Voz', pad: 'Fondo', smp: 'Muestra' },
+    short: { kick: 'Bombo', snare: 'Caja', clap: 'Palmas', hat: 'Charles', ohat: 'Ch. abierto', perc: 'Perc', fx: 'Efectos', bass: 'Bajo', stab: 'Acordes', lead: 'Melodía', vox: 'Voz', pad: 'Fondo', smp: 'Muestra' },
+    sounds: { acid: 'Acid', sub: 'Sub', reese: 'Reese', rave: 'Rave', organ: 'Órgano', piano: 'Piano', bleep: 'Bleep', saw: 'Sierra', bell: 'Campana', ah: 'A', oo: 'U', eh: 'E', strings: 'Cuerdas', glass: 'Cristal', choir: 'Coro', wub: 'Wub', pluck: 'Pulsado', whistle: 'Silbato', warm: 'Cálido', crash: 'Platillo', riser: 'Subida', siren: 'Sirena', zap: 'Láser', pitch: 'Notas', slice: 'Cortado', rev: 'Al revés' },
     kits: { club: 'Club', break: 'Break', dust: 'Polvo', deep: 'Grave' },
     scales: { minor: 'Menor', dorian: 'Dórica', phrygian: 'Frigia', major: 'Mayor', penta: 'Pentatónica' },
     tools: { label: 'Qué colocas', hit: 'Golpe', accent: 'Acento', ghost: 'Suave', roll: 'Doble' },
@@ -113,6 +123,9 @@ export default {
   },
 
   crate: {
+    tape: { title: 'Casete', all: 'Escuchar todos', text: 'El casete sigue sonando con la pantalla bloqueada.', prev: 'Anterior', next: 'Siguiente', seek: 'Punto del tema' },
+    cover: { title: 'Portada', colour: 'Color', picture: 'Imagen', more: 'Se abren {n} imágenes más a medida que lees.', save: 'Descargar' },
+    map: { title: 'Los surcos', sum: 'Escenas: {a} de {b}. Decisiones: {c} de {d}.', text: 'Cada marca es una escena. Cuanto más llena, más decisiones has probado en ella.', unseen: 'Escena desconocida' },
     title: 'Cajón', endings: 'Finales', endingLocked: 'Sin encontrar', tracks: 'Mis temas',
     readings: 'Lecturas terminadas: {n}', openInStudio: 'Abrir en el estudio', deleteTitle: '¿Borrar «{title}»?', deleteText: 'El tema desaparecerá de este dispositivo.',
     names: { white: 'Etiqueta blanca', four: 'Cuatro iguales', north: 'Cuatro minutos de sol', solo: 'Un solo nombre', tape: 'Yo escucho', silence: 'El último surco' },

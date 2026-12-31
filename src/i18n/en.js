@@ -33,8 +33,10 @@ export default {
     found: 'Endings found: {n} of {all}', newReading: 'New reading',
     newReadingHint: 'On a second reading the first scene has a choice that wasn’t there before.',
     backTo: 'Go back to chapter', toCrate: 'See the crate', 
+    taken: 'You’ve chosen this before', aloud: 'Read aloud', noVoice: 'This device has no English voice to read with.',
     loading: 'Finding the groove…',
   },
+  notebook: { title: 'Notebook', secrets: 'Who knows what', noSecrets: 'So far nobody is hiding anything from anybody.', soFar: 'So far', empty: 'The story is just beginning.' },
   stats: {
     title: 'The four faders',
     intro: 'Every choice moves them. In the end they decide which doors on the ninth floor are open.',
@@ -56,9 +58,15 @@ export default {
   studio: {
     title: 'Studio', untitled: 'Untitled', name: 'Track name',
     tabs: { jam: 'Jam', play: 'Play', steps: 'Steps', arrange: 'Arrange', mix: 'Mixer', lessons: 'Tasks' },
-    parts: { beat: 'Beat', bass: 'Bass', stab: 'Chords', lead: 'Lead', vox: 'Voice', pad: 'Pad' },
+    parts: { beat: 'Beat', bass: 'Bass', stab: 'Chords', lead: 'Lead', vox: 'Voice', pad: 'Pad', smp: 'Sample' },
     patterns: 'Patterns', bar: 'Bar {n}', playFrom: 'Play from here', copyBar: 'Repeat', tapTempo: 'Tap the tempo',
     holdHint: 'Tap for a note. Drag right to hold it.',
+    smp: {
+      title: 'Say something', text: 'A voice, a door, a bus, anything. Up to {n} seconds. The recording stays on this device only.',
+      short: 'Record a sound and play it as an instrument', add: 'Add your own sound', change: 'Change your sound',
+      idle: 'Record', rec: 'Stop', work: 'Listening to it…', again: 'Record again', use: 'Put it in the track', from: 'Where to start', file: 'Choose an audio file', drop: 'Take the recording out of the track',
+      denied: 'The browser isn’t allowing the microphone. Allow it in the page settings, or choose a file.', noMic: 'No microphone found. Choose an audio file.', silent: 'Nothing was heard. Try closer.', broken: 'That file won’t open. Try another.',
+    },
     jam: {
       make: 'New track', nextSound: 'another sound', idea: 'Another idea',
       recordShort: 'Record', record: 'Record a performance', recording: 'Stop, bar {n}', kept: 'Performance recorded: {n} bars in Arrange',
@@ -67,6 +75,7 @@ export default {
       tasks: 'Six short lessons from the band',
     },
     make: {
+      daily: 'Track of the day', dailyText: 'The same for everyone today. What will it become in your hands?',
       title: 'New track', ride: 'How far are you going?', short: 'One stop', medium: 'Half the line', long: 'End of the line', bars: '{n} bars', mood: 'What do you feel like?',
       moods: { house: 'Dancing', acid: 'Running late', jungle: 'Flying', triphop: 'It’s raining', ambient: 'Dozing', garage: 'It’s Friday' },
       note: 'You get a finished track and make it yours. Undo brings the current one back.',
@@ -75,10 +84,11 @@ export default {
       rec: 'Record into {n}', stopRec: 'Stop recording', click: 'Metronome', instrument: 'Instrument',
       hintDrums: 'Turn recording on and hit the pads. Every hit falls into time by itself.', hintNotes: 'All the notes fit together. Hold one to make it longer.', keys: 'On a keyboard: A to ;',
     },
+    exportMidi: 'Download as MIDI', codeCopiedSample: 'Link copied. Your recording stays with you.',
     shareAudio: 'Send as audio', shareReady: 'Your audio is ready', shareNow: 'Send', opened: 'Opened ‘{title}’', copyFailed: 'The browser didn’t allow copying',
-    tracks: { kick: 'Kick', snare: 'Snare', clap: 'Clap', hat: 'Hi-hat', ohat: 'Open hat', perc: 'Percussion', fx: 'Effects', bass: 'Bass', stab: 'Chords', lead: 'Lead', vox: 'Voice', pad: 'Pad' },
-    short: { kick: 'Kick', snare: 'Snare', clap: 'Clap', hat: 'Hat', ohat: 'Open hat', perc: 'Perc', fx: 'Effects', bass: 'Bass', stab: 'Chords', lead: 'Lead', vox: 'Voice', pad: 'Pad' },
-    sounds: { acid: 'Acid', sub: 'Sub', reese: 'Reese', rave: 'Rave', organ: 'Organ', piano: 'Piano', bleep: 'Bleep', saw: 'Saw', bell: 'Bell', ah: 'Ah', oo: 'Oo', eh: 'Eh', strings: 'Strings', glass: 'Glass', choir: 'Choir', wub: 'Wub', pluck: 'Pluck', whistle: 'Whistle', warm: 'Warm', crash: 'Crash', riser: 'Riser', siren: 'Siren', zap: 'Zap' },
+    tracks: { kick: 'Kick', snare: 'Snare', clap: 'Clap', hat: 'Hi-hat', ohat: 'Open hat', perc: 'Percussion', fx: 'Effects', bass: 'Bass', stab: 'Chords', lead: 'Lead', vox: 'Voice', pad: 'Pad', smp: 'Sample' },
+    short: { kick: 'Kick', snare: 'Snare', clap: 'Clap', hat: 'Hat', ohat: 'Open hat', perc: 'Perc', fx: 'Effects', bass: 'Bass', stab: 'Chords', lead: 'Lead', vox: 'Voice', pad: 'Pad', smp: 'Sample' },
+    sounds: { acid: 'Acid', sub: 'Sub', reese: 'Reese', rave: 'Rave', organ: 'Organ', piano: 'Piano', bleep: 'Bleep', saw: 'Saw', bell: 'Bell', ah: 'Ah', oo: 'Oo', eh: 'Eh', strings: 'Strings', glass: 'Glass', choir: 'Choir', wub: 'Wub', pluck: 'Pluck', whistle: 'Whistle', warm: 'Warm', crash: 'Crash', riser: 'Riser', siren: 'Siren', zap: 'Zap', pitch: 'Notes', slice: 'Sliced', rev: 'Backwards' },
     kits: { club: 'Club', break: 'Break', dust: 'Dust', deep: 'Deep' },
     scales: { minor: 'Minor', dorian: 'Dorian', phrygian: 'Phrygian', major: 'Major', penta: 'Pentatonic' },
     tools: { label: 'What you place', hit: 'Hit', accent: 'Accent', ghost: 'Ghost', roll: 'Double' },
@@ -113,6 +123,9 @@ export default {
   },
 
   crate: {
+    tape: { title: 'Tape deck', all: 'Play them all', text: 'The tape deck keeps playing with the screen locked.', prev: 'Previous', next: 'Next', seek: 'Place in the track' },
+    cover: { title: 'Sleeve', colour: 'Colour', picture: 'Picture', more: '{n} more pictures open up as you read.', save: 'Download' },
+    map: { title: 'The grooves', sum: 'Scenes: {a} of {b}. Choices: {c} of {d}.', text: 'Each mark is a scene. The fuller it is, the more of its choices you’ve tried.', unseen: 'Unknown scene' },
     title: 'Crate', endings: 'Endings', endingLocked: 'Not found yet', tracks: 'My tracks',
     readings: 'Readings finished: {n}', openInStudio: 'Open in the studio', deleteTitle: 'Delete ‘{title}’?', deleteText: 'The track will be gone from this device.',
     names: { white: 'White label', four: 'Four equals', north: 'Four minutes of sun', solo: 'One name', tape: 'I’m listening', silence: 'Run-out groove' },

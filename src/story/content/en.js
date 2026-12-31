@@ -269,6 +269,18 @@ export default {
         hers: 'Give it to Sunna and ask what she makes of it',
       },
     },
+    letter: {
+      title: 'A letter from Manchester',
+      text: [
+        'At a petrol station outside Luton you’re looking for the map, and an envelope falls out of the glove box. It’s been opened and read more than once: the paper has gone soft along the folds.',
+        'The University of Manchester is pleased to offer Miss Raman a place. A full grant, and a laboratory with a synthesiser the size of a wardrobe. Please reply by Friday. Friday was three weeks ago.',
+        'Through the windscreen you can see Priya in the queue for tea. She’s explaining to the man on the till why his fridge is humming.',
+      ],
+      choices: {
+        ask: 'Give her the letter and ask',
+        hide: 'Put it back in the glove box. If she wants to say, she’ll say',
+      },
+    },
     field: {
       title: 'A field in Essex',
       text: [
@@ -303,6 +315,20 @@ export default {
       choices: {
         sell: 'Sell the records. Tomorrow',
         contract: '‘There’s a deal coming, Moss. The deal will cover it.’',
+      },
+    },
+    carver: {
+      title: 'The man with the freesias',
+      text: [
+        'Soundcheck in Kentish Town. A man in a pale raincoat is sitting on the best of Moss’s uncle’s speakers with a bunch of flowers in his lap, waving at Moss to carry on.',
+        '‘Carver,’ he says. ‘Don’t get up, son. I like watching people work.’',
+        'His voice is as soft as a piano teacher’s. Three thousand by Christmas, you know that already. But he’s been listening to your record in the car and he’s had another thought: three Mondays at his club in Peckham, ten till four, no fee. Each Monday wipes out a thousand.',
+        '‘Or you wait for your contract,’ he says, and props the flowers against the bass. ‘Freesias. Does your mother like freesias, Marlon?’',
+        'Moss is looking at you.',
+      ],
+      choices: {
+        work: '‘Three Mondays. And Moss will take her the flowers himself.’',
+        wait: '‘You’ll get your money when we sign.’',
       },
     },
     frances: {
@@ -355,7 +381,7 @@ export default {
       choices: {
         alone: 'Get the first flight. Leave a note',
         wake: 'Wake Danny. ‘Come with me.’',
-        stay: 'Send money and stay. The signing is weeks away',
+        stay: 'Send money and stay. The signing isn’t till February',
       },
     },
     fjord: {
@@ -401,7 +427,10 @@ export default {
       text: [
         'The kettle takes a century to boil. You sit on the floor, because on the floor nobody’s at the head of the table.',
         '‘I’m scared,’ you say, ‘that without the records I’m just a bloke standing next to someone with a voice.’',
-        'Moss says he plays so he won’t end up on the door like his dad. Priya says she turned down a place in Manchester for the band and never told you, so you wouldn’t thank her. Sunna turns her cup round for a long time.',
+        'Moss says he plays so he won’t end up on the door like his dad.',
+        { if: { flag: 'asked_priya' }, t: 'Priya says that in Manchester professors would have listened to her, and here people do. And that at the petrol station she lied to you when she said she wasn’t scared.' },
+        { if: { flag: 'letter_secret' }, t: 'Priya says she turned down a place in Manchester for the band. You admit you’ve known since August. ‘I know you know,’ she says. ‘You fold letters crooked.’' },
+        'Sunna turns her cup round for a long time.',
         '‘I always leave a door open,’ she says. ‘A ticket, a bag, my coat by the exit. It isn’t because of you. I don’t know how people stay.’',
         'At one in the morning Priya reads the contract out loud, all of it, in the voice of a cat from a children’s programme. On page forty-four everyone stops laughing. It says the label can replace any one of you at any time. Except the voice.',
       ],
@@ -523,7 +552,8 @@ export default {
       text: [
         'Frances Orde looks at the record, then at the four of you, then at the record again. ‘You’ll regret it,’ she says, and sounds as if she envies you slightly.',
         'In the lift nobody breathes until the ground floor. Then Moss starts laughing and can’t stop till evening.',
-        'You stick the labels on the first three hundred by hand, underneath the trains. Each one has four names on it and nothing else. Then a thousand. Then a man from Berlin with an empty van and a full wallet. Carver gets his money in an envelope on which Priya has written ‘for the flowers’.',
+        'You stick the labels on the first three hundred by hand, underneath the trains. Each one has four names on it and nothing else. Then a thousand. Then a man from Berlin with an empty van and a full wallet.',
+        { if: { flag: 'debt_open' }, t: 'Out of the first money Carver gets his, in an envelope on which Priya has written ‘for the flowers’.' },
         'You never make it into the supermarkets. In 1999 a kid stops Danny on Berwick Street with a first pressing in his hand and says he wants to return it: it’s worn out. He doesn’t really want to return it. He just wants somebody to tell him who she is.',
         'Danny points at you. You’re in the back sticking on labels. The sun is simply there in the window, and this time you look up.',
       ],
@@ -572,7 +602,9 @@ export default {
       title: 'Run-out groove',
       text: [
         'At the end of every record there’s a stretch with no music on it. The needle just goes round and clicks until somebody gets up to lift it.',
-        'At six in the evening the guard turns off the lights on the ninth floor. Moss sells his bass to pay Carver, and buys it back two years later. Priya goes to Manchester. Danny stops playing records till four in the morning, and then just stops.',
+        'At six in the evening the guard turns off the lights on the ninth floor. Priya writes to Manchester to ask if the place is still free. Danny stops playing records till four in the morning, and then just stops.',
+        { if: { flag: 'debt_open' }, t: 'Moss sells his bass to pay Carver, and buys it back two years later.' },
+        { if: { notFlag: 'debt_open' }, t: 'Moss puts his bass in its case and doesn’t open it for two years.' },
         'You stay in the city, because the ticket runs out at midnight while you’re looking at it. You go back to the bakery. Rita hands you your apron without asking.',
         'One night, around four, the radio by the oven picks something up. A woman singing in Icelandic, slowed down, with drums underneath.',
         '‘D’you know who that is?’ asks the new girl.',
@@ -580,6 +612,17 @@ export default {
         '‘No,’ you say. ‘Unknown.’',
       ],
     },
+  },
+
+  /* For the notebook: who knows what */
+  secrets: {
+    tape: { hid: 'Danny recorded Sunna’s voice at the Wick. She doesn’t know.', twist: 'Sunna knows about the tape. Danny doesn’t know she knows.', out: 'The tape from the Wick is no longer a secret.' },
+    ticket: { hid: 'There’s a ticket home in Sunna’s bag. Danny doesn’t know.', out: 'Danny knows about the ticket in Sunna’s bag.' },
+    credits: { hid: 'Priya asked how the songs are split. Nobody gave her an answer.', late: 'Priya asked for her name on her own chords.', out: 'The songs are split four ways.' },
+    letter: { hid: 'Danny saw the letter from Manchester. Priya doesn’t know he saw it.', out: 'Priya turned Manchester down for the band.' },
+    debt: { hid: 'Moss owes Carver money. Sunna and Priya don’t know.', out: 'The whole band knows about the debt to Carver.', paid: 'The debt to Carver is cleared.' },
+    card: { hid: 'Danny spoke to Frances alone. He hasn’t told anyone.', out: 'Moss asked what Danny and Frances talked about.' },
+    solo: { hid: 'Frances offered Sunna a contract for her alone. The others don’t know.', out: 'The band knows there’s a second contract.', refused: 'Sunna turned down the contract for her alone.' },
   },
 
   endings: {

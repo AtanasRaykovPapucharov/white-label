@@ -9,14 +9,15 @@
     <div class="who" role="tablist" :aria-label="t('studio.live.instrument')">
       <button v-for="p in PARTS" :key="p.id" type="button" role="tab" :aria-selected="part.id === p.id" :style="{ '--c': p.color }" @click="choose(p)">{{ t('studio.parts.' + p.id) }}</button>
     </div>
-    <div class="see" :style="{ background: part.color }"><PartLane :part="part" :pattern="studio.steps" :step="player.here.value" /></div>
+    <div class="see" :style="{ background: part.color }"><PartLane :part="part" :pattern="studio.steps" :now="player.here" /></div>
 
-    <div class="pads" :class="{ drums: part.id === 'beat' }" :style="{ '--c': part.color }" @contextmenu.prevent>
+    <div class="pads" :class="{ drums: part.id === 'beat', white: part.id === 'smp' }" :style="{ '--c': part.color }" @contextmenu.prevent>
       <template v-if="part.id === 'beat'">
         <button v-for="tr in DRUMS" :key="tr.id" type="button" class="pad" :class="{ down: down[tr.id] }" :style="{ '--c': tr.color }" @pointerdown="hitDrum(tr.id, $event)" @pointerup="lift(tr.id)" @pointercancel="lift(tr.id)" @click="$event.detail || hitDrum(tr.id)">{{ t('studio.short.' + tr.id) }}</button>
       </template>
+      <button v-else-if="part.id === 'smp' && !studio.song.sample" type="button" class="tomic" @click="$emit('sample')"><q-icon name="mic" size="40px" />{{ t('studio.smp.add') }}</button>
       <template v-else>
-        <button v-for="n in NOTE_PADS" :key="n" type="button" class="pad" :class="{ down: down[n], root: n % scaleSize === 0 }" @pointerdown="press(n, $event)" @pointerup="release(n)" @pointercancel="release(n)" @click="$event.detail || (press(n), release(n))">{{ name(n) }}</button>
+        <button v-for="n in NOTE_PADS" :key="n" type="button" class="pad" :class="{ down: down[n], root: !slices && n % scaleSize === 0 }" @pointerdown="press(n, $event)" @pointerup="release(n)" @pointercancel="release(n)" @click="$event.detail || (press(n), release(n))">{{ name(n) }}</button>
       </template>
     </div>
     <p class="hint">{{ t(part.id === 'beat' ? 'studio.live.hintDrums' : 'studio.live.hintNotes') }}<span v-if="$q.platform.is.desktop">{{ ' ' + t('studio.live.keys') }}</span></p>
@@ -27,11 +28,12 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStudio } from '@/stores/studio'
-import { DRUMS, PARTS, PATTERNS, SCALES, STEPS, midiOf, noteName } from '@/studio/model'
+import { DRUMS, PARTS, PATTERNS, SCALES, STEPS, rowName } from '@/studio/model'
 import { nearestStep, strike } from '@/studio/engine'
 import { buzz } from '@/services/touch'
 import PartLane from './PartLane.vue'
 
+defineEmits(['sample'])
 const props = defineProps({ player: { type: Object, required: true } })
 const { t } = useI18n()
 const studio = useStudio()
@@ -41,7 +43,8 @@ const click = ref(false)
 const down = reactive({})
 const part = computed(() => PARTS.find((p) => p.tracks.includes(studio.track)))
 const scaleSize = computed(() => SCALES[studio.song.scale].length)
-const name = (n) => noteName(midiOf(studio.song, studio.track, n))
+const slices = computed(() => part.value.id === 'smp' && studio.song.tracks.smp.sound === 'slice')
+const name = (n) => rowName(studio.song, studio.track, n)
 
 function choose(p) {
   studio.track = p.tracks[0]
@@ -131,8 +134,10 @@ onBeforeUnmount(() => {
 .pads.drums { grid-template-columns: repeat(4, 1fr); }
 .pad { min-height: 96px; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--c) 34%, #1a1038); color: #fff; font-weight: 700; cursor: pointer; display: flex; align-items: flex-end; padding: 8px; line-height: 1.1; touch-action: none; -webkit-touch-callout: none; border-top: 6px solid var(--c); text-align: left; overflow-wrap: anywhere; }
 .pad.root { background: color-mix(in srgb, var(--c) 58%, #1a1038); }
-.pad.down { background: var(--c); color: #1a1038; }
+.white .pad { background: color-mix(in srgb, #fff 20%, #1a1038); &.root { background: color-mix(in srgb, #fff 34%, #1a1038); } }
+.pads .pad.down { background: var(--c); color: #1a1038; }
+.tomic { grid-column: 1 / -1; min-height: 170px; display: grid; place-content: center; justify-items: center; gap: 8px; border: 2px dashed #fff; border-radius: 4px; background: none; color: #fff; font-weight: 700; font-size: 1.125rem; cursor: pointer; }
 .hint { margin-top: 12px; color: #c9bff0; line-height: 1.45; }
-@media (max-width: 899px) { .bar { flex-wrap: nowrap; } .rec { flex: 1; } .chip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .who { margin-top: 8px; button { min-height: 40px; } } .see { margin-bottom: 6px; } .pad { min-height: 84px; } }
-@media (min-width: 900px) { .who { grid-template-columns: repeat(6, 1fr); } .pads { grid-template-columns: repeat(5, 1fr); } .pads.drums { grid-template-columns: repeat(7, 1fr); } .pad { min-height: 130px; } }
+@media (max-width: 899px) { .bar { flex-wrap: nowrap; } .rec { flex: 1; } .chip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .who { grid-template-columns: repeat(4, 1fr); margin-top: 8px; button { min-height: 40px; padding: 0 2px; } } .see { margin-bottom: 6px; } .pad { min-height: 84px; } }
+@media (min-width: 900px) { .who { grid-template-columns: repeat(7, 1fr); } .pads { grid-template-columns: repeat(5, 1fr); } .pads.drums { grid-template-columns: repeat(7, 1fr); } .pad { min-height: 130px; } }
 </style>

@@ -21,6 +21,7 @@
             <q-item v-if="canShare" v-close-popup clickable @click="shareAudio"><q-item-section avatar><q-icon name="ios_share" /></q-item-section><q-item-section>{{ t('studio.shareAudio') }}</q-item-section></q-item>
             <q-item v-close-popup clickable @click="copyCode"><q-item-section avatar><q-icon name="link" /></q-item-section><q-item-section>{{ t('studio.shareCode') }}</q-item-section></q-item>
             <q-item v-close-popup clickable @click="exportWav"><q-item-section avatar><q-icon name="download" /></q-item-section><q-item-section>{{ t('studio.exportWav') }}</q-item-section></q-item>
+            <q-item v-close-popup clickable @click="exportMidi"><q-item-section avatar><q-icon name="piano" /></q-item-section><q-item-section>{{ t('studio.exportMidi') }}</q-item-section></q-item>
             <q-item v-close-popup clickable @click="exportJson"><q-item-section avatar><q-icon name="save" /></q-item-section><q-item-section>{{ t('studio.exportJson') }}</q-item-section></q-item>
             <q-item v-close-popup clickable @click="file.click()"><q-item-section avatar><q-icon name="folder_open" /></q-item-section><q-item-section>{{ t('studio.importJson') }}</q-item-section></q-item>
             <q-item v-close-popup clickable @click="pasteCode"><q-item-section avatar><q-icon name="content_paste" /></q-item-section><q-item-section>{{ t('studio.pasteCode') }}</q-item-section></q-item>
@@ -42,9 +43,9 @@
           <button type="button" class="link" @click="studio.leaveLesson()">{{ t('studio.lessonLeave') }}</button>
         </aside>
 
-        <JamView v-if="view === 'jam'" :player="player" @make="making = true" />
-        <PlayView v-else-if="view === 'play'" :player="player" />
-        <StepsView v-else-if="view === 'steps'" :step="player.here.value" :heard="player.heard.value" />
+        <JamView v-if="view === 'jam'" :player="player" @make="making = true" @sample="sampling = true" />
+        <PlayView v-else-if="view === 'play'" :player="player" @sample="sampling = true" />
+        <StepsView v-else-if="view === 'steps'" :now="player.here" :heard="player.heard.value" @sample="sampling = true" />
         <ArrangeView v-else-if="view === 'arrange'" :bar="player.bar.value" @from="playFrom" />
         <MixView v-else-if="view === 'mix'" :sweep="player.sweep.value" @sweep="player.setFilter" />
         <LessonsView v-else @start="startLesson" />
@@ -53,7 +54,8 @@
       </div>
     </div>
 
-    <MakeDialog v-model="making" @go="make" />
+    <MakeDialog v-model="making" @go="make" @daily="daily" />
+    <SampleDialog v-model="sampling" @used="hearSample" />
 
     <div class="transport">
       <button type="button" class="play" :aria-label="t(player.playing.value ? 'studio.stop' : 'studio.play')" @click="player.toggle()"><q-icon :name="player.playing.value ? 'stop' : 'play_arrow'" size="38px" /></button>
@@ -84,17 +86,19 @@ import { read, write } from '@/services/storage'
 import { LESSONS } from '@/studio/lessons'
 import { PRESET_IDS } from '@/studio/presets'
 import { PATTERNS, cleanSong, decodeSong, encodeSong } from '@/studio/model'
+import { sampleFromText, sampleText } from '@/services/samples'
 import { levels, renderWav } from '@/studio/engine'
 import { usePlayer } from '@/components/studio/usePlayer'
 import JamView from '@/components/studio/JamView.vue'
 import PlayView from '@/components/studio/PlayView.vue'
+import SampleDialog from '@/components/studio/SampleDialog.vue'
 import MakeDialog from '@/components/studio/MakeDialog.vue'
 import StepsView from '@/components/studio/StepsView.vue'
 import ArrangeView from '@/components/studio/ArrangeView.vue'
 import MixView from '@/components/studio/MixView.vue'
 import LessonsView from '@/components/studio/LessonsView.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const $q = useQuasar()
 const studio = useStudio()
 const player = usePlayer()
@@ -110,6 +114,7 @@ const last = read('studio-view', 'jam')
 const view = ref(VIEWS.some((v) => v.id === last) ? last : 'jam')
 watch(view, (v) => write('studio-view', v))
 const making = ref(false)
+const sampling = ref(false)
 const file = ref(null)
 const scope = ref(null)
 const title = ref(studio.song.title)
@@ -142,6 +147,21 @@ function make(genre, length) {
   view.value = 'jam'
   player.setMode('song')
   if (!player.playing.value) player.start()
+}
+/** The same for everybody today; the date is its name. */
+function daily() {
+  making.value = false
+  const now = new Date()
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-')
+  studio.openDaily(day, now.toLocaleDateString(locale.value === 'en' ? 'en-GB' : locale.value, { day: 'numeric', month: 'long' }))
+  view.value = 'jam'
+  player.setMode('song')
+  if (!player.playing.value) player.start()
+}
+/** A new recording is heard at once, in the pattern on the desk. */
+function hearSample() {
+  studio.track = 'smp'
+  player.loop()
 }
 function playFrom(bar) {
   player.mode.value = 'song'
@@ -185,8 +205,13 @@ async function exportWav() {
     note({ spinner: false, icon: 'error', message: t('studio.exportFailed'), timeout: 4000 })
   }
 }
-function exportJson() {
-  exportFile(fileName() + '.json', JSON.stringify({ ...studio.song, title: name() }, null, 1), { mimeType: 'application/json' })
+async function exportMidi() {
+  const { midiFile } = await import('@/studio/midi')
+  const names = Object.fromEntries(Object.keys(studio.song.tracks).map((id) => [id, t('studio.tracks.' + id)]))
+  exportFile(fileName() + '.mid', midiFile({ ...studio.song, title: name() }, names), { mimeType: 'audio/midi' })
+}
+async function exportJson() {
+  exportFile(fileName() + '.json', JSON.stringify({ ...studio.song, title: name(), recording: await sampleText(studio.song.sample) }, null, 1), { mimeType: 'application/json' })
 }
 async function importJson(e) {
   const f = e.target.files[0]
@@ -194,7 +219,9 @@ async function importJson(e) {
   if (!f) return
   let song = null
   try {
-    song = cleanSong(JSON.parse(await f.text()))
+    const raw = JSON.parse(await f.text())
+    song = cleanSong(raw)
+    if (song) song.sample = await sampleFromText(raw.recording)
   } catch {
     /* not JSON: said below */
   }
@@ -206,7 +233,7 @@ async function copyCode() {
   const web = location.protocol.startsWith('http')
   try {
     await copyToClipboard(web ? `${location.href.split('#')[0]}#/studio?t=${code}` : code)
-    say(t('studio.codeCopied'))
+    say(t(studio.song.sample ? 'studio.codeCopiedSample' : 'studio.codeCopied'))
   } catch {
     say(t('studio.copyFailed'), 'negative')
   }
@@ -255,8 +282,12 @@ function draw() {
       g.fillRect(i * 15, 88 - h, 11, h)
     }
   }
-  raf = requestAnimationFrame(draw)
+  if (player.playing.value) raf = requestAnimationFrame(draw)
 }
+watch(player.playing, () => {
+  cancelAnimationFrame(raf)
+  draw()
+}, { flush: 'post' })
 const away = () => document.hidden && studio.flush()
 onMounted(() => {
   window.addEventListener('keydown', key)
@@ -267,6 +298,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', key)
   document.removeEventListener('visibilitychange', away)
   studio.flush()
+  studio.tidy()
   cancelAnimationFrame(raf)
 })
 </script>

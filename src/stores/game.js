@@ -4,7 +4,17 @@ import { SCENES, CHAPTERS, ENDINGS, STAT_MAX, chapterOf, povOf } from '@/story/b
 import { loadContent } from '@/story/content'
 import { read, write, forget } from '@/services/storage'
 import { useStudio } from './studio'
-import { reportEnding } from '@/hub.js'
+import { reportChapter, reportComplete, reportEnding, reportFinale } from '@/hub.js'
+
+/** Scenes known from before the book kept count: whatever the saved readings passed through. */
+function seenBefore(save, checkpoints) {
+  const out = {}
+  for (const s of [save, ...Object.values(checkpoints ?? {})]) {
+    if (!E.isSave(s)) continue
+    for (const id of s.path) if (SCENES[id]) out[id] ??= []
+  }
+  return out
+}
 
 /* One reading at a time, written to disk after every step. `checkpoints` keeps
    the state at the start of each chapter, so a reader can go back and choose
@@ -17,6 +27,7 @@ export const useGame = defineStore('game', {
       checkpoints: read('checkpoints', {}),
       endings: read('endings', {}),
       readings: read('readings', 0),
+      seen: read('seen') ?? seenBefore(save, read('checkpoints', {})),
       content: null,
       contentLocale: null,
     }
@@ -36,6 +47,9 @@ export const useGame = defineStore('game', {
         .map((p) => (typeof p === 'string' ? p : p.t))
     },
     found: (s) => ENDINGS.filter((id) => s.endings[id]).length,
+    secrets: (s) => (s.save ? E.secretsOf(s.save) : []),
+    /** Has this choice been taken in any reading? */
+    taken: (s) => (scene, choice) => !!s.seen[scene]?.includes(choice),
     reached: (s) => CHAPTERS.filter((c) => s.checkpoints[c.id]).map((c) => c.id),
   },
   actions: {
@@ -51,9 +65,13 @@ export const useGame = defineStore('game', {
       if (here.id !== from && next.scene === here.start) {
         this.checkpoints = { ...this.checkpoints, [here.id]: next }
         write('checkpoints', this.checkpoints)
+        reportChapter(here.id)
       }
+      if (!this.seen[next.scene]) this.mark(next.scene)
       const { ending } = SCENES[next.scene]
       if (ending) {
+        if (!this.readings) reportComplete()
+        reportFinale()
         this.readings++
         if (!this.endings[ending]) reportEnding(ending) // Game Book Hub: откритият финал в профила
         this.endings = { ...this.endings, [ending]: this.endings[ending] ?? new Date().toISOString() }
@@ -62,6 +80,11 @@ export const useGame = defineStore('game', {
       }
       write('save', next)
     },
+    mark(scene, choice) {
+      const had = this.seen[scene] ?? []
+      this.seen = { ...this.seen, [scene]: choice && !had.includes(choice) ? [...had, choice] : had }
+      write('seen', this.seen)
+    },
     begin() {
       const s = E.newSave(this.readings > 0)
       s.stats.sound = Math.min(6, s.stats.sound + useStudio().lessonsDone)
@@ -69,6 +92,7 @@ export const useGame = defineStore('game', {
       this.commit(s)
     },
     choose(id) {
+      this.mark(this.save.scene, id)
       this.commit(E.choose(this.save, id, this.world))
     },
     goOn() {
@@ -94,8 +118,8 @@ export const useGame = defineStore('game', {
       write('save', this.save)
     },
     reset() {
-      Object.assign(this, { save: null, checkpoints: {}, endings: {}, readings: 0 })
-      ;['save', 'checkpoints', 'endings', 'readings'].forEach(forget)
+      Object.assign(this, { save: null, checkpoints: {}, endings: {}, readings: 0, seen: {} })
+      ;['save', 'checkpoints', 'endings', 'readings', 'seen'].forEach(forget)
     },
   },
 })

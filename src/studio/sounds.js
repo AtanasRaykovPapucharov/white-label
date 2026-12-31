@@ -1,6 +1,6 @@
 /* Every sound in the book is made here, from oscillators and noise. No samples.
    The same functions run live and in an OfflineAudioContext (WAV export). */
-import { HIT_GAIN, HOLD, TRACKS, TRACK, chordOf, heldFor, hz } from './model.js'
+import { HIT_GAIN, HOLD, TRACKS, TRACK, chordOf, heldFor, hz, midiOf } from './model.js'
 
 const noiseCache = new WeakMap()
 function noise(ctx) {
@@ -365,8 +365,44 @@ function voice(ctx, out, t, notes, len, vowel, peak, attack, release, prev) {
   env.connect(out)
 }
 
+/* ---------- the reader's recording ---------- */
+/** id → { buf, back } – filled by services/samples.js before a track needs it. */
+export const recordings = new Map()
+
+/** pitch: sung up and down the scale. slice: ten equal cuts, each on its own row. rev: backwards. */
+function recording(ctx, out, t, song, degree, len, asked) {
+  const r = recordings.get(song.sample)
+  if (!r) return
+  const { sound } = song.tracks.smp
+  const src = ctx.createBufferSource()
+  src.buffer = sound === 'rev' ? r.back : r.buf
+  const total = r.buf.duration
+  let from = 0
+  let lasts
+  if (sound === 'slice') {
+    lasts = total / 10
+    from = degree * lasts
+  } else {
+    const rate = 2 ** ((midiOf(song, 'smp', degree) - midiOf({ ...song, tracks: { smp: { oct: 0 } } }, 'smp', 0)) / 12)
+    src.playbackRate.value = rate
+    lasts = total / rate
+  }
+  // a slice may run on into the next one when the note is held on purpose
+  const L = Math.max(0.03, Math.min(asked || sound !== 'slice' ? len : lasts, sound === 'slice' ? total - from : lasts))
+  const e = ctx.createGain()
+  e.gain.setValueAtTime(0, t)
+  e.gain.linearRampToValueAtTime(1, t + 0.004)
+  e.gain.setValueAtTime(1, t + Math.max(0.005, L - 0.012))
+  e.gain.linearRampToValueAtTime(0, t + L)
+  src.connect(e).connect(out)
+  src.start(t, from)
+  src.stop(t + L + 0.02)
+}
+
 /* ---------- the desk ---------- */
+const rooms = new Map() // the reverb is worked out once per sample rate, not on every Play
 function impulse(ctx, seconds) {
+  if (rooms.has(ctx.sampleRate)) return rooms.get(ctx.sampleRate)
   const len = Math.floor(ctx.sampleRate * seconds)
   const buf = ctx.createBuffer(2, len, ctx.sampleRate)
   for (let ch = 0; ch < 2; ch++) {
@@ -378,6 +414,7 @@ function impulse(ctx, seconds) {
       data[i] = lp * (1 - x) ** 3
     }
   }
+  rooms.set(ctx.sampleRate, buf)
   return buf
 }
 
@@ -472,8 +509,9 @@ const seconds = (song) => 15 / song.bpm
 export function playNote(rig, song, id, degree, t, prevDegree = null, held = 0) {
   const tr = song.tracks[id]
   const len = Math.max(0.05, (held ? held + 0.95 : tr.gate * 0.96) * seconds(song))
-  const notes = chordOf(song, id, degree)
   const out = rig.ch[id].input
+  if (id === 'smp') return recording(rig.ctx, out, t, song, degree, len, held > 0)
+  const notes = chordOf(song, id, degree)
   if (id === 'vox') voice(rig.ctx, out, t, notes, len, tr.sound, 0.55, 0.04, 0.16, prevDegree === null ? null : chordOf(song, id, prevDegree)[0])
   else synth[tr.sound](rig.ctx, out, t, notes, len, tr, prevDegree === null ? null : chordOf(song, id, prevDegree)[0], song.bpm)
 }
