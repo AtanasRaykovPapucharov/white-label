@@ -33,7 +33,8 @@ async function page(request) {
   fresh.catch(() => {})
   const late = new Promise((done) => setTimeout(done, 3000))
   const r = await Promise.race([fresh.catch(() => null), late])
-  return r?.ok ? r : kept
+  // пренасочване от пазача (вход от хъба / изтекла бисквитка) – към браузъра, не старата страница от кеша
+  return r?.ok || r?.type === 'opaqueredirect' ? r : kept
 }
 self.addEventListener('fetch', (e) => {
   const { request } = e
