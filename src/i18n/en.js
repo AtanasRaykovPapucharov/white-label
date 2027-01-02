@@ -6,7 +6,7 @@ export default {
 
   home: {
     start: 'Drop the needle', resume: 'Carry on: {scene}', again: 'Read it again',
-    flip: 'Flip the record', spin: 'Spin the record with your finger, or tap it to play',
+    flip: 'Flip the record', spin: 'The circle in the middle starts the music. The grooves are for scratching',
     a: { name: 'Danny Pell', side: 'Side A', text: 'Twenty-two, a bus driver’s son. Works in a record shop, lives over a launderette and plays the slot nobody wants.' },
     b: { name: 'Sunna', side: 'Side B', text: 'Twenty-one, from a town where the sun goes missing for two months. Washes trays in a bakery at night. Sings when she thinks nobody’s listening.' },
     tracklist: 'Eight chapters, two sides',

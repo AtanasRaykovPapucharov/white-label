@@ -1,7 +1,7 @@
 <template>
   <div>
     <section class="hero">
-      <div class="record"><RecordDeck ref="deck" :side="homeSide" /></div>
+      <div class="record"><RecordDeck :side="homeSide" /></div>
       <div class="wrap words">
         <h1 class="display" :class="locale">{{ t('title') }}</h1>
         <p class="tag">{{ t('tagline') }}</p>
@@ -104,7 +104,8 @@ function replay(c) {
 
 <style lang="scss" scoped>
 .hero { position: relative; overflow: hidden; }
-.words { position: relative; pointer-events: none; > * { pointer-events: auto; } }
+/* the empty space beside the words must not cover the record */
+.words { position: relative; pointer-events: none; > *, .btn { pointer-events: auto; } > .go { pointer-events: none; } }
 h1 { font-size: clamp(3.2rem, 17vw, 8rem); line-height: 0.95; max-width: min-content; &.es { font-size: clamp(2.8rem, 14.5vw, 7rem); } }
 .tag { font-size: 1.25rem; line-height: 1.4; margin: 14px 0 22px; max-width: 34ch; font-weight: 500; }
 .go { display: flex; flex-wrap: wrap; gap: 10px; }

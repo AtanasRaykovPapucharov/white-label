@@ -6,7 +6,7 @@ export default {
 
   home: {
     start: 'Baja la aguja', resume: 'Sigue: {scene}', again: 'Léelo otra vez',
-    flip: 'Dale la vuelta', spin: 'Gira el disco con el dedo o tócalo para que suene',
+    flip: 'Dale la vuelta', spin: 'El círculo del centro pone la música. Los surcos son para hacer scratch',
     a: { name: 'Danny Pell', side: 'Cara A', text: 'Veintidós años, hijo de un conductor de autobús. Trabaja en una tienda de discos, vive encima de una lavandería y pincha a la hora que nadie quiere.' },
     b: { name: 'Sunna', side: 'Cara B', text: 'Veintiún años, de un pueblo donde el sol desaparece dos meses. De noche friega bandejas en una panadería. Canta cuando cree que nadie escucha.' },
     tracklist: 'Ocho capítulos, dos caras',
